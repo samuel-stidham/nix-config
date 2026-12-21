@@ -195,6 +195,7 @@ vim-9.2.1252-xxd
 websocat-1.14.2
 wget-1.25.0
 wget-1.25.0-man
+winetricks-20260125
 wine-wow64-11.0
 xclip-0.13
 xh-0.26.3

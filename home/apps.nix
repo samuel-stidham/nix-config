@@ -42,6 +42,20 @@
     # written, so the one step that matters is stated inline above.
     wineWow64Packages.stable
 
+    # Winetricks for scripted Wine prefixes that hold non-game Windows apps.
+    # Scrivener 3 is the first case. Its licence check needs real .NET 4.8 in
+    # the prefix, and `winetricks dotnet48` is how every working report gets it.
+    #
+    # The obvious source is Ubuntu's own winetricks, which is 20250102 on 26.04.
+    # That is older than the Wine 11 it would drive here. nixpkgs carries
+    # 20260125, so the tool and the Wine above come from one lock file.
+    #
+    # Games do NOT use this. Heroic and Lutris are Flatpaks, see flatpaks() in
+    # bootstrap.sh. They bring their own runners and their own 32-bit NVIDIA
+    # runtime. /run/opengl-driver holds 64-bit libraries only, so a Nix launcher
+    # would hand a 32-bit game no GL driver at all.
+    winetricks
+
     # GUI apps moved off snaps to Nix during de-snap. Versions are newer or on
     # par with the snaps they replace, so exact-version matching is not needed.
     bruno                  # API client

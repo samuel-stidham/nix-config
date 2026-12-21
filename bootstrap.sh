@@ -1671,10 +1671,39 @@ flatpaks() {
   # cannot see /nix/store. That was papered over here with an instruction to
   # grant ~/.local/share/jdks in Flatseal, which is a workaround for a sandbox we
   # have no reason to be inside. The Nix build reads the JDKs directly.
+  #
+  # GAME LAUNCHERS. Heroic covers Epic, GOG and Amazon. Lutris covers Battle.net,
+  # the EA app, Ubisoft Connect and standalone installers. ProtonUp-Qt installs
+  # GE-Proton into both, and into Steam. Steam itself is NOT here. It is the
+  # distro package, launched through home/steam.nix.
+  #
+  # These are Flatpaks and not Nix packages for one reason, which is the GPU. A
+  # Nix launcher reads its drivers from /run/opengl-driver, and that directory
+  # holds 64-bit NVIDIA libraries only. Flathub ships the NVIDIA runtime in both
+  # widths, as GL.nvidia-<version> and GL32.nvidia-<version>.
+  #
+  # That runtime matches the host driver by EXACT version. After a driver
+  # upgrade the old extension stays installed and the launchers fall back to
+  # software rendering with no error. Run `flatpak update` after every NVIDIA
+  # driver upgrade. Found on 2026-12-21 with the host on 595.112.07 and the only
+  # installed extension at 595-99-02.
+  #
+  # No filesystem override is needed. Lutris ships with `home` and Heroic ships
+  # with `~/Games/Heroic:create`, both read from `flatpak info --show-permissions`.
+  # The MangoHud and gamescope Vulkan layers arrive as related refs of these apps.
+  #
+  # BOTTLES comes from Flathub too, for throwaway Windows prefixes with a GUI.
+  # This machine held a 66.7 build from an unsigned local remote named
+  # bottles-origin, which `flatpak update` never touched. Flathub had 67.12 on
+  # 2026-12-21. nixpkgs had 67.11, and upstream supports only the Flatpak.
   flatpak_install \
     com.github.tchx84.Flatseal \
     org.gimp.GIMP \
-    io.ente.auth
+    io.ente.auth \
+    com.heroicgameslauncher.hgl \
+    net.lutris.Lutris \
+    net.davidotek.pupgui2 \
+    com.usebottles.bottles
 }
 
 # --------------------------------------------------------------------------
