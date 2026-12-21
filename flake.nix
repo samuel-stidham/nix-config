@@ -181,44 +181,25 @@
           # and cache.nixos.org substitutes it. The result is old code under a
           # new version string. Move version and src together, always.
 
-          # PRISMLAUNCHER OVERLAY RESTORED 2026-12-08, for 12.0.0.
+          # PRISMLAUNCHER OVERLAY REMOVED AGAIN 2026-12-21, for the same reason.
           #
-          # 12.0.0 was released upstream on 2026-12-01. It is a feature release,
-          # not a security fix, and it is here because Sam asked for it. nixpkgs
-          # master carries 12.0.0. The nixpkgs-unstable channel read 11.1.1 on
-          # 2026-12-08, and so does the nixpkgs this flake locks.
+          # A second overlay lived here from 2026-12-08, for 12.0.0. That is a
+          # feature release from 2026-12-01, and it was here because Sam asked
+          # for it. nixpkgs master carried it. The nixos-unstable channel still
+          # read 11.1.1, so a lock bump could not deliver it then.
           #
-          # BUMPING THE LOCK is the obvious fix and it does not work. The
-          # channel itself has not moved, so a fresh lock still gives 11.1.1.
+          # Its delete condition was "the locked nixpkgs ships prismlauncher >=
+          # 12.0.0". Verified 2026-12-21: the channel had moved, and
+          # prismlauncher-unwrapped.version reads 12.0.0 at the new lock,
+          # 23bf3288 from 2026-12-16. It read 11.1.1 at the previous lock,
+          # 2786a2a7 from 2026-11-21. So the lock moved in the same change.
           #
-          # The override moves version and src together, for the reason the
-          # tombstone above records. It carries nothing else, because master
-          # changed nothing else that builds. Its package.nix differs from the
-          # locked one in version, hash and the updateScript regex only. The
-          # wrapper differs in one darwin meta attribute.
+          # Removing it ends the local build. The overlay compiled
+          # prismlauncher-unwrapped on this machine, because cache.nixos.org
+          # had no 12.0.0 for the old nixpkgs.
           #
-          # The hash was read from nixpkgs master's package.nix, not prefetched
-          # here. The build then fetched the tag and the hash matched.
-          #
-          # The trade is a local build. cache.nixos.org has no 12.0.0 for this
-          # nixpkgs, so prismlauncher-unwrapped compiles on this machine.
-          #
-          # Worlds are not in the store. They live under
-          # ~/.local/share/PrismLauncher/instances, which a switch never touches.
-          #
-          # DELETE THIS when the locked nixpkgs ships prismlauncher >= 12.0.0.
-          # Check with prismlauncher.version after the next lock bump.
-          prismOverlay = final: prev: {
-            prismlauncher-unwrapped = prev.prismlauncher-unwrapped.overrideAttrs (old: {
-              version = "12.0.0";
-              src = prev.fetchFromGitHub {
-                owner = "PrismLauncher";
-                repo = "PrismLauncher";
-                tag = "12.0.0";
-                hash = "sha256-+a6KG47bjzExzImkAVWj6wLnERwaMyAraEkp4YxfpOo=";
-              };
-            });
-          };
+          # The version-and-src trap in the tombstone above still applies to
+          # any third overlay.
 
           mkHome = system: home-manager.lib.homeManagerConfiguration {
             pkgs = import nixpkgs {
@@ -226,7 +207,7 @@
               config.allowUnfree = true;
               # rust-overlay only ADDS pkgs.rust-bin. It does not replace
               # pkgs.rustc, so no nixpkgs package is rebuilt by its presence.
-              overlays = [ bunOverlay prismOverlay rust-overlay.overlays.default ];
+              overlays = [ bunOverlay rust-overlay.overlays.default ];
             };
             # `self` + `system` let home modules reach the flake's own outputs
             # (home/graphics.nix installs self.legacyPackages.${system}.nixGLNvidia,

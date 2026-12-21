@@ -1,34 +1,34 @@
 # ===== PACKAGE SET (home.packages closure) =====
-age-1.3.2
+age-1.4.0
 alacritty-0.17.0
 alacritty-0.17.0-terminfo
-atuin-18.24.8
+atuin-18.28.0
 autoconf-2.73
 automake-1.19
 babashka-1.13.229
-bat-0.26.1
+bat-0.27.0
 bazel-7.6.0
 binutils-2.46
 binutils-wrapper-2.46-man
 bison-3.8.2
 boost-1.91.0
-bruno-4.3.0
+bruno-4.4.0
 btop-1.4.8
 bun-1.4.4
-cabal-install-3.16.1.0
-ccache-4.14.3
-ccache-4.14.3-man
+cabal-install-3.18.1.0
+ccache-4.14.4
+ccache-4.14.4-man
 check-0.15.2
 clang-22.1.8-nogeneric
 clang-analyzer-21.1.8
 clang-tools-22.1.8
-clojure-1.12.6.1673
-cmake-4.4.4
-composer-2.11.2
+clojure-1.12.8.1686
+cmake-4.5.0
+composer-2.11.4
 coreutils-9.12
 crystal-1.21.1-bin
 curlie-1.8.2
-dbeaver-bin-26.2.4
+dbeaver-bin-26.3.0
 delve-1.27.2
 deno-2.9.8
 dev-session
@@ -39,12 +39,12 @@ eclipse.desktop
 elixir-1.18.6
 emacs-all-the-icons-fonts-5.0.0
 emacs-gtk3-31.1
-erlang-28.5.0.8
+erlang-28.5.0.10
 exercism-3.5.9
 eza-0.23.5
 eza-0.23.5-man
-fastfetch-2.71.0
-fastfetch-2.71.0-man
+fastfetch-2.72.0
+fastfetch-2.72.0-man
 fd-10.5.2
 figlet-2.2.5
 fish-4.9.3
@@ -52,38 +52,38 @@ flameshot-15.0.0
 flawfinder-2.0.20
 flex-2.6.4
 freeze-1.3
-fzf-0.75.0
-fzf-0.75.0-man
+fzf-0.76.0
+fzf-0.76.0-man
 gcc-wrapper-16.2.0
 gcc-wrapper-16.2.0-man
 gci-0.14.0
 gdb-17.2
-gh-2.105.0
-ghc-9.10.3
+gh-2.107.0
+ghc-9.12.4.20261102
 ghidra-12.2
 ghostty-nvidia-egl-1.4.0
-git-2.56.0
+git-2.56.1
 gitleaks-8.30.1
 git-lfs-3.8.1
-glibc-2.44-57-bin
-glow-3.0.0
+glibc-2.44-79-bin
+glow-3.1.0
 gnumake-4.4.1
 gnumake-4.4.1-man
-gnuplot-6.0.5
+gnuplot-6.0.6
 go-1.27.4
 gofumpt-0.12.0
-golangci-lint-2.15.0
+golangci-lint-2.16.0
 gopls-0.24.0
 gosec-2.30.0
 go-task-3.53.1
-gotests-1.9.0
+gotests-1.10.0
 go-tools-2026.2.2
-govulncheck-1.10.0
+govulncheck-1.11.0
 gperf-3.3
 guile-3.0.11
 gum-2.0.2
-halloy-2026.10
-haskell-language-server-2.13.0.0
+halloy-2026.10.1
+haskell-language-server-2.15.0.0
 helix-25.07.1
 hm-session-vars.fish
 hm-session-vars.sh
@@ -92,21 +92,21 @@ home-manager
 home-manager-path
 htop-3.5.3
 htop-3.5.3-man
-imagemagick-7.1.2-35
+imagemagick-7.1.2-37
 impl-1.5.0
 include-what-you-use-0.27
-jetbrains-toolbox-3.9.1.89198
+jetbrains-toolbox-3.10.0.90010
 jq-1.8.2-bin
 jq-1.8.2-man
-julia-bin-1.13.3
+julia-bin-1.13.4
 kakoune-2026.05.21
 keepassxc-2.8.0
 keepassxc-2.8.0-man
-lego-5.6.0
+lego-5.10.2
 leiningen-2.12.0
 libnotify-0.8.9
 libnotify-0.8.9-man
-librsvg-2.63.0
+librsvg-2.63.4
 libtool-2.6.2
 lld-22.1.8
 lldb-22.1.8
@@ -116,10 +116,10 @@ lua-5.5.1
 lua5.5-luarocks-3.13.0-1
 mailutils-3.21
 man-db-2.13.1
-maven-3.10.1
+maven-3.10.2
 meson-1.12.1
 msmtp-1.8.32
-neovim-0.12.6
+neovim-0.13.0
 nerd-fonts-blex-mono-3.5.0+2.004-6.4.0-
 nerd-fonts-caskaydia-cove-3.5.0+2407.24
 nerd-fonts-fira-code-3.5.0+6.2
@@ -131,17 +131,17 @@ nerd-fonts-symbols-only-3.5.0
 nerd-fonts-terminess-ttf-3.5.0+4.49.2
 ninja-1.13.2
 nixGLNvidia
-nodejs-24.22.2
+nodejs-24.22.3
 obsidian-1.15.1
 octave-11.3.0
-odin-dev-2026-11a
+odin-dev-2026-12
 open-cad-studio
 open-cad-studio.desktop
 open-cad-studio-icon
 open-cad-studio-update
 openssl-3.5.9-bin
 openssl-3.5.9-man
-pandoc-cli-3.7.0.2
+pandoc-cli-3.11
 passage-1.7.4a2
 pay-respects-0.9.0
 php86-cli
@@ -150,46 +150,46 @@ pkg-config-wrapper-0.29.2
 pkg-config-wrapper-0.29.2-man
 prismlauncher-12.0.0
 python3.14-httpie-3.2.4
-python3.14-poetry-2.5.1
+python3.14-poetry-2.5.3
 python3-3.14.10
 racket-9.3
 raylib-6.2
 restic-0.20.0
 retroarch-presence-0-unstable-2026-10-09
-ripgrep-15.2.0
-rsync-3.5.0
-ruby-3.4.12
+ripgrep-16.0.0
+rsync-3.5.2
+ruby-3.4.13
 rust-default-1.100.0
 rustlings-6.5.0
 safetybox-4.1.0
 samba-4.25.1
 samba-4.25.1-man
 sdl2-compat-2.32.74
-sdl3-3.4.18
+sdl3-3.4.20
 shards-0.20.0
 shared-mime-info-2.5.1
 shellcheck-0.11.0-bin
 shellcheck-0.11.0-doc
 shellcheck-0.11.0-man
 spotify-1.2.95.453.g0eeebbed
-sqlite-3.54.0-bin
-sqlite-3.54.0-man
-stack-3.9.3
-starship-1.27.0
+sqlite-3.54.1-bin
+sqlite-3.54.1-man
+stack-3.11.1
+starship-1.28.0
 steam.desktop
-syncthing-2.1.7
-temurin-bin-21.0.12
+syncthing-2.2.0
+temurin-bin-21.0.13.1
 texstudio-4.9.5
 tmux-3.8
 tmux-3.8-man
-trufflehog-3.100.0
+trufflehog-3.100.1
 turso-cli-1.0.34
 typescript-7.0.2
 typst-0.15.1
 unzip-6.0
 valgrind-3.27.1
 valgrind-3.27.1-man
-vhs-0.12.1
+vhs-2.0.0
 vim-9.2.1252
 vim-9.2.1252-xxd
 websocat-1.14.2
@@ -199,10 +199,10 @@ wine-wow64-11.0
 xclip-0.13
 xh-0.26.3
 yq-go-4.54.1
-zed-editor-1.29.3
-zellij-0.46.0
+zed-editor-1.32.0
+zellij-0.46.1
 zig-0.17.1
-zoxide-0.10.0
+zoxide-0.11.0
 # ===== SYSTEMD USER UNITS =====
 ## app-com.mitchellh.ghostty.service
 [Unit]
@@ -299,7 +299,7 @@ ConditionPathExists=/home/samuelstidham/sites/grocerylist/bin/grocerylist
 Description=grocerylist test instance for grocerylist.test
 ## home-certs.service
 [Service]
-Environment=PATH=/home/samuelstidham/.nix-profile/bin:/nix/store/HASH-systemd-262/bin:/usr/bin:/bin
+Environment=PATH=/home/samuelstidham/.nix-profile/bin:/nix/store/HASH-systemd-262.2/bin:/usr/bin:/bin
 ExecStart=/nix/store/HASH-home-certs/bin/home-certs
 Type=oneshot
 
@@ -321,8 +321,8 @@ Description=Daily renewal check for *.home.samuelstidham.me
 WantedBy=default.target
 
 [Service]
-ExecReload=/nix/store/HASH-nginx-1.30.7/bin/nginx -c /nix/store/HASH-nginx.conf -p /home/samuelstidham/.local/share/dev-services/nginx -s reload
-ExecStart=/nix/store/HASH-nginx-1.30.7/bin/nginx -c /nix/store/HASH-nginx.conf -p /home/samuelstidham/.local/share/dev-services/nginx
+ExecReload=/nix/store/HASH-nginx-1.30.9/bin/nginx -c /nix/store/HASH-nginx.conf -p /home/samuelstidham/.local/share/dev-services/nginx -s reload
+ExecStart=/nix/store/HASH-nginx-1.30.9/bin/nginx -c /nix/store/HASH-nginx.conf -p /home/samuelstidham/.local/share/dev-services/nginx
 ExecStartPre=/nix/store/HASH-nginx-cert-init.sh
 Restart=on-failure
 RestartSec=5s
@@ -410,7 +410,7 @@ Requires=syncthing.service
 WantedBy=default.target
 
 [Service]
-ExecStart=/nix/store/HASH-syncthing-2.1.7/bin/syncthing serve --no-browser --no-restart --no-upgrade '--gui-address=127.0.0.1:8384'
+ExecStart=/nix/store/HASH-syncthing-2.2.0/bin/syncthing serve --no-browser --no-restart --no-upgrade '--gui-address=127.0.0.1:8384'
 LockPersonality=true
 MemoryDenyWriteExecute=true
 NoNewPrivileges=true
@@ -469,17 +469,17 @@ status is-interactive; and begin
 
     # Interactive shell initialisation
     set -gx FZF_CTRL_R_COMMAND ''
-    source /nix/store/HASH-fzf-0.75.0/share/fzf/key-bindings.fish
+    source /nix/store/HASH-fzf-0.76.0/share/fzf/key-bindings.fish
     # Older and custom packages may not ship fish completions.
-    if test -f /nix/store/HASH-fzf-0.75.0/share/fzf/completion.fish
-        source /nix/store/HASH-fzf-0.75.0/share/fzf/completion.fish
+    if test -f /nix/store/HASH-fzf-0.76.0/share/fzf/completion.fish
+        source /nix/store/HASH-fzf-0.76.0/share/fzf/completion.fish
     end
 
     if test "$TERM" != dumb
-        /nix/store/HASH-starship-1.27.0/bin/starship init fish --print-full-init | source
+        /nix/store/HASH-starship-1.28.0/bin/starship init fish --print-full-init | source
     end
 
-    /nix/store/HASH-zoxide-0.10.0/bin/zoxide init fish | source
+    /nix/store/HASH-zoxide-0.11.0/bin/zoxide init fish | source
 
     # add completions generated by Home Manager to $fish_complete_path
     begin
