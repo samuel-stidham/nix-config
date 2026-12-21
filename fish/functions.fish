@@ -353,7 +353,7 @@ function nixgl --description 'Run a command under nixGL (host GPU driver bridge)
         return 1
     end
     nix run --impure \
-        "$HOME/Code/samuel-stidham/nix-config#legacyPackages.x86_64-linux.nixGL" \
+        "$HOME/code/samuel-stidham/nix-config#legacyPackages.x86_64-linux.nixGL" \
         -- $argv
 end
 
@@ -363,7 +363,7 @@ function nixgl-nvidia --description 'Run a command under nixGL, forcing the NVID
         return 1
     end
     nix run --impure \
-        "$HOME/Code/samuel-stidham/nix-config#legacyPackages.x86_64-linux.nixGLNvidia" \
+        "$HOME/code/samuel-stidham/nix-config#legacyPackages.x86_64-linux.nixGLNvidia" \
         -- $argv
 end
 

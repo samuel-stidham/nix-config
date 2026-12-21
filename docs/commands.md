@@ -70,9 +70,9 @@ atomic) and dispatches. Run a single section by name, or `all` for everything.
 | `install_nix` | Determinate installer. Flakes and the daemon on by default. |
 | `apply_home` | Stage the repo and `home-manager switch`. |
 | `fish_login_shell` | Register the Nix fish in `/etc/shells` and make it the login shell. |
-| `system_layer` | The per distro package set. Podman, openssh, VirtualBox, Steam, headers. |
+| `system_layer` | The per distro package set. Podman, openssh, VirtualBox, Steam, headers. On the X870 desktop it also installs `linux-oem-7.3` and takes VirtualBox from Oracle's apt repo. |
 | `nvidia_driver` | `ubuntu-drivers autoinstall` on debian, `akmod-nvidia` on fedora. Skipped on atomic, the image ships it. |
-| `virtualbox_extras` | Oracle Extension Pack (USB 2/3) and adds you to `vboxusers`. |
+| `virtualbox_extras` | Oracle Extension Pack (USB 2/3) and adds you to `vboxusers`. Downloads the pack when Oracle's VirtualBox is installed. |
 | `tailscale_net` | Install Tailscale. Auth (`tailscale up`) stays yours to run. |
 | `nm_static_ip` | **Prints** the nmcli commands to pin `192.168.1.200` on both wired and WiFi. Does not run them. |
 | `vendor_apps` | Firefox, Chrome and VS Code. Mozilla's apt repo on debian, the distro's own Firefox on fedora and suse, vendor repos for the rest, Flathub on atomic. |
@@ -84,6 +84,7 @@ atomic) and dispatches. Run a single section by name, or `all` for everything.
 | `claude_code` | Official installer. Kept out of Nix so it self updates. |
 | `aws_cli` | AWS CLI v2 from AWS's bundled installer. Fresh install or `--update`. |
 | `eclipse_ide` | Upstream's Eclipse tarball into `~/.local/opt/eclipse`. Kept out of Nix so p2 can update it in place. |
+| `kernel_cmdline` | **Checks** that `clearcpuid=rdseed` is on the kernel command line and in `/etc/default/grub`. X870 desktop only. Prints the fix, changes nothing. |
 | `atomic_extras` | Nothing to layer. Scheme is guile from Nix on every distro. |
 | `savvy` | Prints a reminder. No Nix package. |
 

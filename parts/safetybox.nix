@@ -16,7 +16,7 @@
 # Return to buildGoModule once the nixpkgs default Go reaches 1.27.
 pkgs:
 let
-  version = "4.0.3";
+  version = "4.1.0";
 in
 pkgs.buildGo127Module {
   pname = "safetybox";
@@ -26,10 +26,10 @@ pkgs.buildGo127Module {
     owner = "samuel-stidham";
     repo = "safetybox";
     rev = "v${version}";
-    hash = "sha256-D2XpXdIdFWi4NlJCbymBak3U2b3V9wdyp6rABuY+wZM=";
+    hash = "sha256-y6Gcci96k4lUQoP+sJq7QumEwaUKY0sDhrW22ECGHs0=";
   };
 
-  vendorHash = "sha256-aploEP3n2Yf0EQ29Lmwbm4BigYr2EDJuahnqoyRMzZs=";
+  vendorHash = "sha256-LuWuTBTbjqg7qxbn5UG9yqZKoK4rmRjO1vcHjoXEVQw=";
 
   # Match the goreleaser build. CGO is off (memguard, modernc sqlite, and age are
   # all pure Go), and the version is stamped into main.version with the leading v

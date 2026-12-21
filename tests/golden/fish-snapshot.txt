@@ -132,7 +132,7 @@ vd
 wait
 wg
 # ===== EXPORTED VARIABLES =====
-CODE /home/samuelstidham/Code
+CODE /home/samuelstidham/code
 COMPOSER_ALLOW_XDEBUG 1
 DEFAULT_USER samuelstidham
 DOTNET_CLI_TELEMETRY_OPTOUT 1
@@ -161,7 +161,7 @@ NIX_SSL_CERT_FILE /etc/ssl/certs/ca-certificates.crt
 PATH '/home/samuelstidham/.nix-profile/bin' '/home/samuelstidham/…
 PKG_CONFIG_PATH '/usr/local/lib/x86_64-linux-gnu/pkgconfig' '/usr/local/lib/…
 PNPM_HOME /home/samuelstidham/.local/share/pnpm
-PWD /home/samuelstidham/Code/samuel-stidham/nix-config
+PWD /home/samuelstidham/code/samuel-stidham/nix-config
 QT_QPA_PLATFORM xcb
 SAVVY_HOME /home/samuelstidham/.savvy
 SHLVL
@@ -452,7 +452,7 @@ function nixgl --description 'Run a command under nixGL (host GPU driver bridge)
         return 1
     end
     nix run --impure \
-        "$HOME/Code/samuel-stidham/nix-config#legacyPackages.x86_64-linux.nixGL" \
+        "$HOME/code/samuel-stidham/nix-config#legacyPackages.x86_64-linux.nixGL" \
         -- $argv
 end
 
@@ -462,7 +462,7 @@ function nixgl-nvidia --description 'Run a command under nixGL, forcing the NVID
         return 1
     end
     nix run --impure \
-        "$HOME/Code/samuel-stidham/nix-config#legacyPackages.x86_64-linux.nixGLNvidia" \
+        "$HOME/code/samuel-stidham/nix-config#legacyPackages.x86_64-linux.nixGLNvidia" \
         -- $argv
 end
 
@@ -552,8 +552,8 @@ function psmem10 --wraps='ps auxf | sort -nr -k 4 | head -10' --description 'ali
     ps auxf | sort -nr -k 4 | head -10 $argv
 end
 
-function pysci --wraps='cd $HOME/Code/samuel-stidham/pysci-ai' --description 'alias pysci cd $HOME/Code/samuel-stidham/pysci-ai'
-    cd $HOME/Code/samuel-stidham/pysci-ai $argv
+function pysci --wraps='cd $HOME/code/samuel-stidham/pysci-ai' --description 'alias pysci cd $HOME/code/samuel-stidham/pysci-ai'
+    cd $HOME/code/samuel-stidham/pysci-ai $argv
 end
 
 function quit --wraps=exit --description 'alias quit exit'

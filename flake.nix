@@ -181,13 +181,52 @@
           # and cache.nixos.org substitutes it. The result is old code under a
           # new version string. Move version and src together, always.
 
+          # PRISMLAUNCHER OVERLAY RESTORED 2026-12-08, for 12.0.0.
+          #
+          # 12.0.0 was released upstream on 2026-12-01. It is a feature release,
+          # not a security fix, and it is here because Sam asked for it. nixpkgs
+          # master carries 12.0.0. The nixpkgs-unstable channel read 11.1.1 on
+          # 2026-12-08, and so does the nixpkgs this flake locks.
+          #
+          # BUMPING THE LOCK is the obvious fix and it does not work. The
+          # channel itself has not moved, so a fresh lock still gives 11.1.1.
+          #
+          # The override moves version and src together, for the reason the
+          # tombstone above records. It carries nothing else, because master
+          # changed nothing else that builds. Its package.nix differs from the
+          # locked one in version, hash and the updateScript regex only. The
+          # wrapper differs in one darwin meta attribute.
+          #
+          # The hash was read from nixpkgs master's package.nix, not prefetched
+          # here. The build then fetched the tag and the hash matched.
+          #
+          # The trade is a local build. cache.nixos.org has no 12.0.0 for this
+          # nixpkgs, so prismlauncher-unwrapped compiles on this machine.
+          #
+          # Worlds are not in the store. They live under
+          # ~/.local/share/PrismLauncher/instances, which a switch never touches.
+          #
+          # DELETE THIS when the locked nixpkgs ships prismlauncher >= 12.0.0.
+          # Check with prismlauncher.version after the next lock bump.
+          prismOverlay = final: prev: {
+            prismlauncher-unwrapped = prev.prismlauncher-unwrapped.overrideAttrs (old: {
+              version = "12.0.0";
+              src = prev.fetchFromGitHub {
+                owner = "PrismLauncher";
+                repo = "PrismLauncher";
+                tag = "12.0.0";
+                hash = "sha256-+a6KG47bjzExzImkAVWj6wLnERwaMyAraEkp4YxfpOo=";
+              };
+            });
+          };
+
           mkHome = system: home-manager.lib.homeManagerConfiguration {
             pkgs = import nixpkgs {
               inherit system;
               config.allowUnfree = true;
               # rust-overlay only ADDS pkgs.rust-bin. It does not replace
               # pkgs.rustc, so no nixpkgs package is rebuilt by its presence.
-              overlays = [ bunOverlay rust-overlay.overlays.default ];
+              overlays = [ bunOverlay prismOverlay rust-overlay.overlays.default ];
             };
             # `self` + `system` let home modules reach the flake's own outputs
             # (home/graphics.nix installs self.legacyPackages.${system}.nixGLNvidia,
@@ -257,7 +296,9 @@
           # Do not reintroduce it here. A second copy would look authoritative
           # and serve nothing.
 
-          phpPkg = import ./parts/php.nix pkgs;
+          # php-fpm runs the default PHP only. The alt interpreter is CLI only, so
+          # there is no second pool and no second socket to keep in sync.
+          phpPkg = (import ./parts/php.nix pkgs).default;
 
           # nginx's config moved to home/web.nix, where nginx now runs as a
           # systemd user service. It fronts Forgejo as well as the dev sites, so
@@ -476,13 +517,68 @@
         # the host. So edit and build whenever, but run `home-manager switch`
         # immediately before the reboot. Nix GL apps then lose nothing.
         #
-        # NOT YET VERIFIED AFTER THE REBOOT. Verified 2026-10-08 before it:
-        # the pin builds as nixGLNvidia-595.99.02 from the 25.11 nvidia_x11
-        # builder. The runtime check owed is the 09-29 one. The running
-        # module, host nvidia-smi and `nixGLNvidia nvidia-smi` must all read
-        # 595.99.02. `nixGLNvidia glxinfo -B` must report "4.6.0 NVIDIA
-        # 595.99.02" with direct rendering Yes. Replace this paragraph with
-        # that result once it has run.
+        # PARTLY VERIFIED 2026-12-03, late and by accident. The check owed was
+        # never run while the host still matched. On 12-03 the running module
+        # read 595.99.02 from /sys/module/nvidia/version. `nixGLNvidia
+        # glxinfo -B` reported "4.6.0 NVIDIA 595.99.02" with direct rendering
+        # Yes. Host nvidia-smi at 595.99.02 was never observed, because apt
+        # had already replaced it. See the next paragraph.
+        #
+        # BUMPED TO 595.112.07 ON 2026-12-03, a point release on the same
+        # branch.
+        #
+        # An apt run at 06:44 moved nvidia-driver-595-open from 595.99.02 to
+        # 595.112.07-0ubuntu0.26.04.1. It was the 10-08 shape again. The
+        # 595.99.02 module kept running under the new userspace. Host
+        # nvidia-smi failed with "Driver/library version mismatch, NVML
+        # library version: 595.112". Host `glxinfo -B` failed with BadValue
+        # on X_GLXCreateNewContext.
+        #
+        # THE SYMPTOM THAT REPORTED IT WAS MINECRAFT, and nixGL was not the
+        # cause. PrismLauncher takes the HOST driver through
+        # /run/opengl-driver/lib, see home/apps.nix. NeoForge printed "Failed
+        # to find a valid GLFW profile" and then, for every version from 4.6
+        # down to 3.2, "GLX: Failed to create context: BadValue". That is the
+        # host glxinfo failure seen through GLFW. No nix change fixes it.
+        # Only the reboot does, because it loads the 595.112.07 module.
+        #
+        # /run/opengl-driver/lib is also stale until then. Its versioned
+        # links still name 595.99.02 files that apt deleted.
+        # nix-opengl-driver.service relinks them at boot.
+        #
+        # The version came from `modinfo -F version nvidia`, for the 10-08
+        # reason. `dkms status` lists 595.112.07 for 7.0.0-43 and 7.0.0-44.
+        # The hash came from `nix store prefetch-file` on NVIDIA's runfile.
+        #
+        # The 10-08 switch rule held again. Before this reboot the installed
+        # nixGLNvidia-595.99.02 still rendered, as quoted above. So run
+        # `home-manager switch` immediately before the reboot.
+        #
+        # Verified 2026-12-21, which closes the check owed above. It ran on a
+        # different kernel than the one this bump was written under. See the
+        # next paragraph. /sys/module/nvidia/version, host nvidia-smi and
+        # `nixGLNvidia nvidia-smi` all read 595.112.07. `nixGLNvidia
+        # glxinfo -B` reports "OpenGL core profile version string: 4.6.0
+        # NVIDIA 595.112.07" with direct rendering Yes.
+        #
+        # THE KERNEL MOVED TO 7.3 OEM ON 2026-12-21 AND THE PIN DID NOT. The
+        # box now boots 7.3.0-1007-oem from Ubuntu's linux-oem-7.3, for
+        # Bluetooth. bootstrap.sh _x870_oem_kernel has that story. It is the
+        # 09-22 rule again. A kernel bump is not a driver bump, even across a
+        # kernel series. The driver stayed 595.112.07, so this pin needed no
+        # edit and no `home-manager switch` followed.
+        #
+        # The 7.0.0-NN kernels named through this comment are dated history.
+        # None of them is a requirement. 7.0.0-44 and 7.0.0-48 stay installed
+        # as fallbacks.
+        #
+        # DKMS IS THE ONLY PATH ON THIS KERNEL. The apt TRAP above prefers
+        # Ubuntu's prebuilt signed modules. None exists for 7.3. `apt-cache
+        # search --names-only 'linux-modules-nvidia-595.*oem'` lists 7.0.0
+        # OEM builds only. So the module is built locally. `dkms status`
+        # lists nvidia/595.112.07 for 7.0.0-44-generic, 7.0.0-48-generic and
+        # 7.3.0-1007-oem. modinfo resolves to updates/dkms/nvidia.ko.zst
+        # under 7.3.0-1007-oem.
         legacyPackages.nixGLNvidia = (import "${nixgl}/default.nix" {
           # Built from nixpkgs-nvidia (a stable branch), NOT the unstable `pkgs`
           # above — see the nixpkgs-nvidia input comment for why (the `kernel`
@@ -491,8 +587,8 @@
             inherit system;
             config.allowUnfree = true;
           };
-          nvidiaVersion = "595.99.02";
-          nvidiaHash = "sha256-6HR3lYv3YwcFSTJL1a1slI66btIQ5EAFs+/4SUD24ew=";
+          nvidiaVersion = "595.112.07";
+          nvidiaHash = "sha256-Gjjs1Tii2mIypzMBhAY69Z6fyUbJCMylVb0HkJhIufA=";
         }).nixGLNvidia;
 
         # Web layer for ~/sites/<name>. php-fpm and the .test resolver. Run with

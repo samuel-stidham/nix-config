@@ -1,7 +1,7 @@
 { pkgs, lib, ... }:
 
 # Dev toolchains for every language folder under
-# ~/Code/personal-projects/language-specific. Nix owns these and they lead on
+# ~/code/personal-projects/language-specific. Nix owns these and they lead on
 # PATH. Ubuntu's own gcc and clang stay untouched for the system layer.
 #
 # Attributes confirmed against github:NixOS/nixpkgs/nixos-unstable on 2026-08-25.
@@ -34,9 +34,11 @@ let
     '';
   };
 
-  # PHP 8.5 with a curated extension set, shared with the php-fpm service behind
-  # nginx. The full rationale lives in ../parts/php.nix.
-  phpWithExt = import ../parts/php.nix pkgs;
+  # PHP with a curated extension set, shared with the php-fpm service behind
+  # nginx. `default` is 8.5 and owns the bare names. `altCli` is 8.6 as php86
+  # and composer86. The full rationale lives in ../parts/php.nix.
+  phpBuilds = import ../parts/php.nix pkgs;
+  phpWithExt = phpBuilds.default;
 
   # Go 1.27.4, one patch release AHEAD of nixpkgs. Pinned 2026-11-17.
   #
@@ -285,6 +287,9 @@ in
     # set is defined as phpWithExt in the let block above. composer rides on it.
     phpWithExt
     phpWithExt.packages.composer
+    # PHP 8.6 beside it, as php86 and composer86. It is missing the extensions
+    # nixpkgs still marks broken for 8.6. See dropBroken in ../parts/php.nix.
+    phpBuilds.altCli
 
     # Ruby (ruby-projects, rails-projects). Replaces apt ruby and rbenv. ruby
     # already ships bundler, so no separate bundler package. Gems install per

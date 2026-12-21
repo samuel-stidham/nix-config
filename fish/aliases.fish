@@ -92,7 +92,7 @@ alias wg 'wget -c '
 #
 # Not zoxide. `z pysci` needs the directory visited first and ranks by frecency,
 # so it can land somewhere else entirely. This name resolves to one path, always.
-alias pysci 'cd $HOME/Code/samuel-stidham/pysci-ai'
+alias pysci 'cd $HOME/code/samuel-stidham/pysci-ai'
 
 # =========================
 # grep and dir shortcuts, NOTHING shadowed

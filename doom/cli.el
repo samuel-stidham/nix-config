@@ -6,7 +6,7 @@
 ;;
 ;; The linter ships with scopes for Doom's own repo only, so it rejects
 ;; ordinary scopes such as `deps'. This sets the list for every project
-;; under ~/Code.
+;; under ~/code.
 ;;
 ;; bin/doom-ci declares `doom-ci-commit-scopes' with `defvar', which does
 ;; not replace a value that is already set. This file loads first, so the

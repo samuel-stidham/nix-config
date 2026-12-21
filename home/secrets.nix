@@ -117,17 +117,17 @@ in
       # is needed and the system /usr/bin/gpg is not a dependency.
       core.hooksPath = "${config.xdg.configHome}/git/hooks";
     };
-    # Directory-tree identity. ~/Code is laid out by IDENTITY, each folder named
+    # Directory-tree identity. ~/code is laid out by IDENTITY, each folder named
     # for its GitHub account:
     #
-    #   ~/Code/samuel-stidham/   samuel.stidham@snhu.edu
-    #   ~/Code/dqfan2012/        dqfan2012@gmail.com
+    #   ~/code/samuel-stidham/   samuel.stidham@snhu.edu
+    #   ~/code/dqfan2012/        dqfan2012@gmail.com
     #
     # Each rule includes a generated identity file (below) by path, mirroring the
     # hand-written layout exactly: [includeIf] -> ~/.config/git/identity-<account>.
     includes = [
-      { condition = "gitdir:~/Code/samuel-stidham/"; path = "${config.xdg.configHome}/git/identity-samuel-stidham"; }
-      { condition = "gitdir:~/Code/dqfan2012/"; path = "${config.xdg.configHome}/git/identity-dqfan2012"; }
+      { condition = "gitdir:~/code/samuel-stidham/"; path = "${config.xdg.configHome}/git/identity-samuel-stidham"; }
+      { condition = "gitdir:~/code/dqfan2012/"; path = "${config.xdg.configHome}/git/identity-dqfan2012"; }
     ];
   };
 
@@ -152,7 +152,7 @@ in
   # Restoring the github.com-snhu alias is the obvious fix and it is worse. It
   # writes the identity into every remote URL. A clone made with the plain URL
   # is then wrong forever, and the URL GitHub offers on the page is the plain
-  # one. ~/Code is already laid out by account, so the directory already answers
+  # one. ~/code is already laid out by account, so the directory already answers
   # the question. Putting core.sshCommand under the same includeIf that sets the
   # email keeps one source of truth for both.
   #
@@ -163,7 +163,7 @@ in
   # git push --dry-run against github.com:samuel-stidham/nix-config printed
   # "5c25344..f374ec7  main -> main". The same push without it was denied.
   #
-  # A repo outside ~/Code/<account>/ matches no rule and still picks by agent
+  # A repo outside ~/code/<account>/ matches no rule and still picks by agent
   # order. That gap is unchanged here and is not fixed by this module.
   xdg.configFile."git/identity-samuel-stidham".text = ''
     [user]

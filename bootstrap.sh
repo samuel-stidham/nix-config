@@ -35,7 +35,7 @@
 #   ./bootstrap.sh nix        # run one section, by name
 set -euo pipefail
 
-FLAKE_DIR="${FLAKE_DIR:-$HOME/Code/samuel-stidham/nix-config}"
+FLAKE_DIR="${FLAKE_DIR:-$HOME/code/samuel-stidham/nix-config}"
 # Arch from uname -m, not hardcoded. The flake declares x86_64-linux (and darwin),
 # so on x86_64 this resolves to the real config. An aarch64-linux box would ask for
 # samuelstidham@aarch64-linux, not declared yet, and home-manager fails with a
@@ -83,6 +83,11 @@ OS_LIKE=""
 # than an unsupported distro. One `${VERSION_ID:-}` in one place fixes every
 # caller.
 OS_VERSION_ID=""
+# The Ubuntu suite name, for a vendor apt repo that publishes one suite per
+# release. UBUNTU_CODENAME wins over VERSION_CODENAME on purpose. Mint reports its
+# own VERSION_CODENAME and names the Ubuntu base only in UBUNTU_CODENAME. Captured
+# here for the same reason OS_VERSION_ID is. Empty off the apt family.
+OS_CODENAME=""
 
 detect_os() {
   # OS_RELEASE_FILE and OSTREE_MARKER are test seams. Both default to the real
@@ -103,12 +108,13 @@ detect_os() {
   # ./bootstrap.sh detect` returned FAMILY=debian on a base-Debian fixture until
   # this unset was added. detect_os is the one function the whole script hinges on,
   # so it reads the file and nothing else.
-  unset ID ID_LIKE VERSION_ID
+  unset ID ID_LIKE VERSION_ID VERSION_CODENAME UBUNTU_CODENAME
   # shellcheck disable=SC1091
   . "$os_release"
   OS_ID="${ID:-}"
   OS_LIKE="${ID_LIKE:-}"
   OS_VERSION_ID="${VERSION_ID:-}"
+  OS_CODENAME="${UBUNTU_CODENAME:-${VERSION_CODENAME:-}}"
 
   # TOMBSTONE: rhel, centos, rocky and almalinux used to be claimed here as
   # FAMILY="fedora". They are gone on purpose. RHEL 8 dropped btrfs, this repo is
@@ -333,6 +339,182 @@ _zypper_pick() {
   return 1
 }
 
+# --------------------------------------------------------------------------
+# HOST PROBE, and the only one in this file. Every other branch here is a distro
+# family. This one names a single machine: the ASRock X870 Pro RS WiFi desktop,
+# Ryzen 9 9950X3D, RTX 5090, MediaTek MT7925 radio. It gates three things that
+# are true of that hardware and of nothing else this repo builds. They are the
+# OEM kernel, Oracle's VirtualBox, and one kernel command line argument.
+#
+# WHY THE BOARD AND NOT THE HOSTNAME. The hostname is
+# samuelstidham-X870-Pro-RS-WiFi, which the Ubuntu installer derived from this
+# same board name. An operator can type a different one on a reinstall, and the
+# gate would then skip silently on the one machine it exists for. The DMI strings
+# come from firmware and survive every reinstall. Both files are world readable,
+# so the probe needs no root. Verified on this machine on 2026-12-21:
+# board_vendor reads "ASRock" and board_name reads "X870 Pro RS WiFi".
+#
+# DMI_DIR is a test seam, like OS_RELEASE_FILE in detect_os.
+# --------------------------------------------------------------------------
+_is_x870_desktop() {
+  local dmi="${DMI_DIR:-/sys/class/dmi/id}" vendor name
+  vendor="$(cat "$dmi/board_vendor" 2>/dev/null || true)"
+  name="$(cat "$dmi/board_name" 2>/dev/null || true)"
+  [ "$vendor" = "ASRock" ] && [ "$name" = "X870 Pro RS WiFi" ]
+}
+
+# The OEM kernel, for Bluetooth. X870 desktop only, see _is_x870_desktop.
+#
+# THE FAILURE. The radio is a MediaTek MT7925 combo chip. Its Bluetooth half is
+# USB 0e8d:0717 on btusb and btmtk. On Ubuntu's generic 7.0 kernel it failed on
+# every boot. The journal for the 7.0.0-48 boot of 2026-12-15 reads:
+#
+#   Bluetooth: hci0: Execution of wmt command timed out
+#   Bluetooth: hci0: Failed to send wmt patch dwnld (-110)
+#   Bluetooth: hci0: Failed to set up firmware (-110)
+#
+# IT IS NOT A MISSING FIRMWARE FILE, which is the obvious reading of the last
+# line. The firmware is found and the download times out. Sam traced it to a
+# btmtk driver bug, pop-os/pop issue 4001. That issue was not re-read for this
+# comment. Reinstalling linux-firmware therefore fixes nothing.
+#
+# THE FIX is a newer driver, and Ubuntu ships one as linux-oem-7.3. Sam installed
+# it by hand on 2026-12-21. Verified that day on 7.3.0-1007-oem: the three lines
+# above are absent from the boot journal and `bluetoothctl show` reports
+# "Powered: yes". Setup is slow, "Device setup in 17644197 usecs", and it works.
+#
+# linux-oem-7.3 is the metapackage, so it tracks new 7.3 OEM builds and carries
+# linux-headers-oem-7.3 with it. The header tracker in _system_debian cannot do
+# that job. It follows the generic kernel only.
+#
+# THE GENERIC KERNEL STAYS INSTALLED, on purpose. It is the fallback when an OEM
+# build regresses. GRUB_DEFAULT=0 picks the first menu entry, and the box boots
+# 7.3 with that setting. The menu order itself was not read, because
+# /boot/grub/grub.cfg is mode 0600.
+#
+# _apt_pick first, so a release that lacks the package fails with its name. That
+# return 1 is loud on purpose. A silent skip here is a desktop with no Bluetooth
+# and a clean run.
+_x870_oem_kernel() {
+  local kpkg
+  if ! kpkg="$(_apt_pick linux-oem-7.3)"; then
+    echo "linux-oem-7.3 has no install candidate on this release." >&2
+    echo "Bluetooth on the MT7925 needs it. Find the current linux-oem-* name with:" >&2
+    echo "  apt-cache search --names-only '^linux-oem-'" >&2
+    return 1
+  fi
+  pkg_install "$kpkg"
+}
+
+# VirtualBox from Oracle's apt repo. X870 desktop only, see _is_x870_desktop.
+# Every other apt machine keeps Ubuntu's virtualbox and virtualbox-dkms.
+#
+# THE FAILURE. Ubuntu resolute ships virtualbox-dkms 7.2.6. It does not compile
+# on kernel 7.3, with an implicit declaration of strncpy. DKMS runs that build
+# inside the kernel package's postinst, so the failure left linux-oem-7.3 half
+# configured. This machine needs 7.3 for Bluetooth, see _x870_oem_kernel.
+#
+# THE STOPGAP THIS REPLACES. On 2026-12-21 Sam wrote /etc/dkms/virtualbox.conf
+# with the single line
+#
+#   BUILD_EXCLUSIVE_KERNEL="^7\.0\."
+#
+# so DKMS skipped VirtualBox on 7.3. That kept apt healthy. It also meant
+# VirtualBox ran only when the box booted a 7.0 kernel, where Bluetooth is dead.
+# `dkms status` that day listed virtualbox/7.2.6 for 7.0.0-44 and 7.0.0-48 only.
+#
+# WHY ORACLE'S BUILD. Its 7.2 changelog lists "Linux Host: Fixed issues with
+# Kernel 7.3 compilation" under 7.2.18. Its resolute suite carries
+# virtualbox-7.2 at 7.2.24-175303. Both were read through browse on 2026-12-21.
+# Ubuntu's 7.2.6 also predates every fix from 7.2.8 on.
+#
+# WHAT IT REMOVES. Oracle's package declares Conflicts on virtualbox,
+# virtualbox-qt and virtualbox-dkms. virtualbox-ext-pack 7.2.6-1 downloads the
+# 7.2.6 pack, which would not match 7.2.24, so it goes too. virtualbox_extras
+# installs the matching pack afterwards. The VMs are not package files. They
+# live under ~/VirtualBox VMs and ~/.config/VirtualBox and nothing here touches
+# them.
+#
+# ORDER MATTERS. The Ubuntu packages go first and the DKMS pin goes second.
+# Deleting the pin while virtualbox-dkms is still installed re-arms the strncpy
+# failure for the next kernel postinst.
+#
+# The key is checked by fingerprint before it is installed, like Mozilla's in
+# _vendor_debian. The fingerprint was read off virtualbox.org/wiki/Linux_Downloads
+# through browse. The key stays ASCII armoured, because deb822 Signed-By takes it.
+#
+# virtualbox-7.2 names a release branch. Oracle publishes each branch as its own
+# package, so a move to 7.3 is an edit here. No metapackage tracks the newest.
+#
+# UNVERIFIED, all of it as behaviour. This function was written on 2026-12-21
+# and has not been run. Nothing shows 7.2.24 building against 7.3.0-1007-oem
+# except the changelog line. The package builds its modules for the running
+# kernel when it installs. Whether it rebuilds them unprompted for the 7.0
+# fallback kernels is recalled, not read. `sudo /sbin/vboxconfig` is the manual
+# rebuild, and that name is recalled too.
+_x870_oracle_virtualbox() {
+  if [ -z "$OS_CODENAME" ]; then
+    echo "No release codename in os-release, cannot name Oracle's apt suite." >&2
+    return 1
+  fi
+
+  # A running VM holds the kernel modules this is about to remove.
+  if command -v VBoxManage >/dev/null 2>&1; then
+    local running
+    running="$(VBoxManage list runningvms 2>/dev/null | awk '/^"/' || true)"
+    if [ -n "$running" ]; then
+      echo "These VMs are running. Shut them down, then re-run:" >&2
+      printf '%s\n' "$running" >&2
+      return 1
+    fi
+  fi
+
+  local vb_key vb_fpr
+  vb_key="$(mktemp)"
+  wget -qO "$vb_key" https://www.virtualbox.org/download/oracle_vbox_2016.asc
+  vb_fpr="$(gpg --show-keys --with-colons "$vb_key" 2>/dev/null | awk -F: '/^fpr:/{print $10; exit}')"
+  if [ "$vb_fpr" != "B9F8D658297AF3EFC18D5CDFA2F683C52980AECF" ]; then
+    rm -f "$vb_key"
+    echo "Oracle VirtualBox apt signing key fingerprint mismatch (got '$vb_fpr')." >&2
+    echo "Refusing to add download.virtualbox.org. Check the key by hand first." >&2
+    return 1
+  fi
+  sudo install -D -m 0644 "$vb_key" /etc/apt/keyrings/oracle-virtualbox-2016.asc
+  rm -f "$vb_key"
+  sudo tee /etc/apt/sources.list.d/oracle-virtualbox.sources >/dev/null <<EOF
+Types: deb
+URIs: https://download.virtualbox.org/virtualbox/debian
+Suites: $OS_CODENAME
+Components: contrib
+Architectures: amd64
+Signed-By: /etc/apt/keyrings/oracle-virtualbox-2016.asc
+EOF
+  pkg_refresh
+
+  local vb_pkg
+  if ! vb_pkg="$(_apt_pick virtualbox-7.2)"; then
+    echo "virtualbox-7.2 has no candidate in Oracle's '$OS_CODENAME' suite." >&2
+    echo "Ubuntu's VirtualBox was left alone. Check the suite and the branch name." >&2
+    return 1
+  fi
+
+  # Only what is installed. dpkg-query prints "ii " for an installed package and
+  # exits 1 for a name it has never seen, which is the fresh-install case.
+  local old=() p st
+  for p in virtualbox virtualbox-qt virtualbox-dkms virtualbox-ext-pack; do
+    st="$(dpkg-query -W -f='${db:Status-Abbrev}' "$p" 2>/dev/null || true)"
+    case "$st" in ii*) old+=("$p") ;; esac
+  done
+  if [ "${#old[@]}" -gt 0 ]; then
+    sudo apt-get remove -y "${old[@]}"
+  fi
+  sudo rm -f /etc/dkms/virtualbox.conf
+
+  pkg_install "$vb_pkg"
+  echo "Oracle $vb_pkg installed. If a VM will not start, rebuild the modules:"
+  echo "  sudo /sbin/vboxconfig"
+}
+
 flatpak_install() {
   # NOTHING used to install flatpak. This function assumed the binary was already
   # there, and on Bazzite and Fedora Workstation it is, because the image ships
@@ -467,9 +649,14 @@ _system_debian() {
   # right answer, and it is the only one that tracks an HWE kernel. It is guarded
   # by a shape test, so Mint's "22" never reaches it. Everything else falls to
   # linux-headers-generic (Ubuntu family, Mint, Pop, Zorin) and then to
-  # linux-headers-amd64 (Debian). Verified on this box: the probe picks
-  # linux-headers-generic-hwe-24.04 here, and picks linux-headers-generic when
-  # fed Mint's hwe-22 shape.
+  # linux-headers-amd64 (Debian). Verified on this box under 24.04: the probe
+  # picked linux-headers-generic-hwe-24.04, and picked linux-headers-generic when
+  # fed Mint's hwe-22 shape. The box is on 26.04 now, where the same expansion
+  # gives linux-headers-generic-hwe-26.04. `apt-cache policy` shows it installed
+  # at 7.0.0-48.48 on 2026-12-21.
+  #
+  # THIS TRACKER FOLLOWS THE GENERIC KERNEL ONLY. An OEM kernel gets its headers
+  # from its own metapackage. See _x870_oem_kernel.
   local hdr_candidates="linux-headers-generic linux-headers-amd64"
   case "$OS_VERSION_ID" in
     # An Ubuntu LTS VERSION_ID is NN.NN. Mint's "22" and Debian's "12" do not
@@ -493,8 +680,26 @@ _system_debian() {
   # could not have worked on a fresh Ubuntu either, multiverse or not. It only
   # ever worked HERE, which is why nobody noticed. steam-installer is the name in
   # Ubuntu multiverse and in Debian, verified in both.
-  local steam_pkg
-  if ! steam_pkg="$(_apt_pick steam-installer steam-launcher)"; then
+  #
+  # AN INSTALLED STEAM WINS OVER THE PREFERRED NAME. _apt_pick asks which name
+  # has a candidate, and on this box both do. So it answered steam-installer
+  # while Valve's steam-launcher 1:1.0.0.87 was installed. The two packages
+  # declare Conflicts on each other, and the whole transaction died on
+  # 2026-12-21 with:
+  #
+  #   steam-installer : Conflicts: steam-launcher but 1:1.0.0.87 is to be installed
+  #   Error: Unable to satisfy dependencies. Reached two conflicting assignments
+  #
+  # Loud, and it took podman, the headers and everything after it down too.
+  # Swapping Valve's build out for Ubuntu's older one is not this section's
+  # job. Ask dpkg first and keep whichever is already there. A fresh install
+  # has neither, so it still gets steam-installer from _apt_pick.
+  local steam_pkg="" sp sp_st
+  for sp in steam-installer steam-launcher; do
+    sp_st="$(dpkg-query -W -f='${db:Status-Abbrev}' "$sp" 2>/dev/null || true)"
+    case "$sp_st" in ii*) steam_pkg="$sp"; break ;; esac
+  done
+  if [ -z "$steam_pkg" ] && ! steam_pkg="$(_apt_pick steam-installer steam-launcher)"; then
     echo "No steam package found. Tried: steam-installer steam-launcher" >&2
     return 1
   fi
@@ -529,10 +734,26 @@ _system_debian() {
   # past detect_os, where virtualbox has no candidate and would otherwise abort
   # podman, steam, the filesystem tools and everything else in one blast, the exact
   # single-absent-package failure the mit-scheme tombstone in _system_fedora records.
-  if ! pkg_install virtualbox virtualbox-dkms; then
-    echo "virtualbox did not resolve on this apt distro. It is in Ubuntu multiverse" >&2
-    echo "(Ubuntu, Mint, Pop). Debian dropped it from its archive, so a base-Debian" >&2
-    echo "derivative has none. Install it from Oracle's own apt repo by hand." >&2
+  #
+  # THE X870 DESKTOP TAKES A DIFFERENT PATH, and the kernel comes first. It needs
+  # the 7.3 OEM kernel, and Ubuntu's virtualbox-dkms does not build on 7.3. So it
+  # gets Oracle's VirtualBox and never installs the Ubuntu pair. Both helpers
+  # carry the full story. Every other apt machine runs the elif, unchanged.
+  #
+  # THE MESSAGE USED TO SAY "did not resolve" AND NOTHING ELSE. That was the
+  # wrong diagnosis on 2026-12-21. Both names resolved, and the install failed
+  # because the DKMS build broke on an installed kernel. That shape also leaves
+  # packages half configured, so the message now names both causes.
+  if _is_x870_desktop; then
+    _x870_oem_kernel
+    _x870_oracle_virtualbox
+  elif ! pkg_install virtualbox virtualbox-dkms; then
+    echo "virtualbox did not install on this apt distro. Two causes are known." >&2
+    echo "ONE, the name did not resolve. It is in Ubuntu multiverse (Ubuntu, Mint," >&2
+    echo "Pop). Debian dropped it from its archive, so a base-Debian derivative" >&2
+    echo "has none. Install it from Oracle's own apt repo by hand." >&2
+    echo "TWO, the DKMS build failed on an installed kernel, which leaves packages" >&2
+    echo "half configured. Check: dkms status ; sudo dpkg --audit" >&2
   fi
   # TOMBSTONE: `mit-scheme` was the last entry here. Scheme is guile now, from
   # Nix, see home/languages.nix. guile is in nixpkgs and packaged on every distro,
@@ -1130,13 +1351,36 @@ virtualbox_extras() {
     echo "VirtualBox is not supported on the atomic base, skipping."
     return
   fi
+  # HOW THE PACK ARRIVES is decided first, then acted on. It used to be one case
+  # on FAMILY, with debian always taking Ubuntu's virtualbox-ext-pack. That
+  # package downloads the pack for ITS OWN version, 7.2.6 on resolute. A machine
+  # running Oracle's VirtualBox 7.2.24 would get a pack that does not match, and
+  # Oracle's package conflicts with the Ubuntu base it depends on anyway.
+  #
+  # So debian probes which VirtualBox is installed. Oracle names its packages by
+  # branch, virtualbox-7.2, and Ubuntu's is plain virtualbox. An installed
+  # virtualbox-<digit> package means Oracle's build, which takes the download
+  # path that fedora and suse already use. This is a probe of the package
+  # database. It names no host, so it stays right on any apt machine that
+  # switches. Unverified as behaviour, not run since it was written.
+  local how
   case "$FAMILY" in
     debian)
+      how=apt
+      case "$(dpkg-query -W -f='${db:Status-Abbrev}${Package}\n' 'virtualbox-[0-9]*' 2>/dev/null || true)" in
+        *"ii virtualbox-"[0-9]*) how=download ;;
+      esac
+      ;;
+    fedora|suse) how=download ;;
+    *) echo "Unknown family, skipping VirtualBox extras." >&2; return 1 ;;
+  esac
+  case "$how" in
+    apt)
       # This package fetches the matching Oracle pack and accepts the PUEL
       # license through debconf.
       pkg_install virtualbox-ext-pack
       ;;
-    fedora|suse)
+    download)
       # Neither Fedora nor openSUSE packages the Oracle ext-pack, it is
       # proprietary, so fetch the pack matching the installed VirtualBox version.
       # --version prints 7.0.16r162802, trim the revision. _system_fedora and
@@ -1157,8 +1401,18 @@ virtualbox_extras() {
         return
       fi
       local ver f td
-      ver="$(VBoxManage --version 2>/dev/null | sed 's/r.*//')"
-      f="Oracle_VM_VirtualBox_Extension_Pack-${ver}.vbox-extpack"
+      # tail -n1, because VBoxManage prints a multi-line WARNING on STDOUT ahead
+      # of the version when vboxdrv is not loaded. Seen on this box on 2026-12-21
+      # under kernel 7.3, where the last line alone was "7.2.6_Ubuntur172322".
+      # Without the tail the whole warning landed in $ver and in the URL.
+      ver="$(VBoxManage --version 2>/dev/null | tail -n1 | sed 's/r.*//')"
+      # THE FILE NAME CHANGED AT 7.2. Oracle dropped "VM" from it. The 7.2.24
+      # download index lists Oracle_VirtualBox_Extension_Pack-7.2.24.vbox-extpack
+      # and no Oracle_VM_ name at all, read through browse on 2026-12-21. The old
+      # name was the only one tried here, so every 7.2 install died at the curl.
+      # Loud, a 404 under set -e. Try the new name first and fall back to the old
+      # one for 7.1 and earlier. The 7.1 name is recalled, not re-read.
+      f="Oracle_VirtualBox_Extension_Pack-${ver}.vbox-extpack"
       # mktemp dir, not a predictable /tmp/$f. The file is fetched then handed to a
       # sudo install, and a predictable name in a world-writable dir is a symlink
       # swap risk on the privileged step. Cleaned on return.
@@ -1172,10 +1426,12 @@ virtualbox_extras() {
       # clean install. Clearing the trap on its first firing is the whole fix.
       # aws_cli and eclipse_ide carry the same form.
       trap 'rm -rf "$td"; trap - RETURN' RETURN
-      curl -fL -o "$td/$f" "https://download.virtualbox.org/virtualbox/${ver}/${f}"
+      if ! curl -fL -o "$td/$f" "https://download.virtualbox.org/virtualbox/${ver}/${f}"; then
+        f="Oracle_VM_VirtualBox_Extension_Pack-${ver}.vbox-extpack"
+        curl -fL -o "$td/$f" "https://download.virtualbox.org/virtualbox/${ver}/${f}"
+      fi
       sudo VBoxManage extpack install --replace "$td/$f"
       ;;
-    *) echo "Unknown family, skipping VirtualBox extras." >&2; return 1 ;;
   esac
   # Grant USB device access. A group change needs a fresh login to apply.
   sudo usermod -aG vboxusers "$USER"
@@ -2591,6 +2847,53 @@ eclipse_ide() {
   echo "Eclipse $(sed -n 's/^version=//p' "$prefix/.eclipseproduct") installed at $prefix"
 }
 
+# --------------------------------------------------------------------------
+# Kernel command line. X870 desktop only, see _is_x870_desktop. A CHECK, it
+# changes nothing.
+#
+# This machine boots with clearcpuid=rdseed. Sam added it to
+# GRUB_CMDLINE_LINUX_DEFAULT by hand, and until 2026-12-21 the string appeared
+# nowhere in this repo. A rebuild would have lost it without a word. The argument
+# hides the CPU's RDSEED instruction from the kernel. WHY this 9950X3D needs
+# that is not recorded here. A Zen 5 RDSEED erratum is the likely reason, and
+# that is recalled, not read. AMD's bulletin page rendered blank in browse.
+#
+# WHY A CHECK AND NOT AN EDIT. /etc/default/grub is Ubuntu's file, and nothing
+# else in this repo writes it. A sed over GRUB_CMDLINE_LINUX_DEFAULT that goes
+# wrong produces a machine that does not boot, and this script cannot test for
+# that. So it reads two places and prints the fix. /proc/cmdline says what the
+# running kernel got. /etc/default/grub says what the next update-grub will
+# write. They can disagree, so both are reported.
+#
+# It returns 0 either way, so `all` finishes. `all` runs it LAST, so a miss is
+# the final thing on screen and not a line buried twenty sections up.
+#
+# Verified on this machine on 2026-12-21, kernel 7.3.0-1007-oem: both checks
+# print their "present" line.
+# --------------------------------------------------------------------------
+kernel_cmdline() {
+  log "kernel command line (X870 desktop only)"
+  if ! _is_x870_desktop; then
+    echo "Not the X870 desktop, nothing to check."
+    return
+  fi
+  local want="clearcpuid=rdseed" f=/etc/default/grub miss=0 line
+  case " $(cat /proc/cmdline 2>/dev/null || true) " in
+    *" $want "*) echo "$want is present on the running command line." ;;
+    *) echo "MISSING from the running command line: $want" >&2; miss=1 ;;
+  esac
+  line="$(sed -n 's/^GRUB_CMDLINE_LINUX_DEFAULT=//p' "$f" 2>/dev/null | tr -d '"' || true)"
+  case " $line " in
+    *" $want "*) echo "$want is present in $f." ;;
+    *) echo "MISSING from GRUB_CMDLINE_LINUX_DEFAULT in $f: $want" >&2; miss=1 ;;
+  esac
+  if [ "$miss" = 1 ]; then
+    echo "Add it to GRUB_CMDLINE_LINUX_DEFAULT, keeping what is there, then reboot:" >&2
+    echo "  sudoedit $f" >&2
+    echo "  sudo update-grub" >&2
+  fi
+}
+
 all() {
   detect_os
   echo "Detected FAMILY=$FAMILY PKG=$PKG ATOMIC=$ATOMIC"
@@ -2622,6 +2925,7 @@ all() {
   ocaml
   calibre
   eclipse_ide
+  kernel_cmdline
   log "Done. Reboot if a driver or a layered package changed."
 }
 

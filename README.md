@@ -40,6 +40,7 @@ hardcoded to my machine, so fork and adjust before you use it.
   `cli.nix`, `apps.nix`, `emacs.nix`, `theme.nix`, `fonts.nix`, `terminals.nix`,
   `jdks.nix`, `python.nix`, `fish.nix`, and `secrets.nix`.
 - `parts/php.nix` is the shared PHP 8.5 build, used by the CLI and by php-fpm.
+  It also builds PHP 8.6, installed beside it as `php86` and `composer86`.
 - `doom/` is the Doom Emacs user config, with evil mode for vim keybindings.
 - `bootstrap.sh` installs Nix and everything Nix does not own, for a fresh
   machine. It detects the distro family and dispatches across the apt (Ubuntu,

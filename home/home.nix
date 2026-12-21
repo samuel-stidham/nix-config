@@ -29,6 +29,7 @@
     ./samba.nix
     ./home-certs.nix
     ./web.nix
+    ./retroarch-presence.nix
   ];
 
   home.username = "samuelstidham";

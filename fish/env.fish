@@ -42,16 +42,26 @@ set -x EDITOR nvim
 set -x VEDITOR code
 set -x COMPOSER_ALLOW_XDEBUG 1
 
-# The tree root, ~/Code, matching the MacBook whose projects live in ~/Code. The
-# casing flip-flopped. a375a03 moved it to ~/code because the old ~/Code pointed
-# at nothing on Linux. But the MacBook kept ~/Code, so the two boxes disagreed.
-# Standardizing on ~/Code settles it, and the Linux folder was renamed to match.
-# On darwin APFS is case insensitive, so ~/Code and ~/code are one inode there
-# anyway. Unverified on darwin, no such machine available.
+# The tree root, lowercase ~/code, matching both MacBooks, work and personal.
+#
+# THE CASING FLIP-FLOPPED THREE TIMES. a375a03 moved it to ~/code because the old
+# ~/Code pointed at nothing on Linux. A later change went back to ~/Code, on the
+# belief that the MacBook used ~/Code, and the Linux folder was renamed to match.
+# That belief was wrong. Sam confirmed on 2026-12-18 that both MacBooks use
+# ~/code, and renamed the Linux folder back with `mv ~/Code ~/code`.
+#
+# The rename broke this machine SILENTLY until the config followed it. Linux
+# filesystems are case sensitive, so every ~/Code reference pointed at nothing.
+# The git includeIf rules in home/secrets.nix stopped matching, and repos under
+# samuel-stidham fell back to the global identity. scripts/backup.sh skipped the
+# source tree. All of those references moved to ~/code in the same change.
+#
+# On darwin APFS is case insensitive by default, so either spelling resolves
+# there. Unverified on darwin, no such machine available.
 #
 # This is the tree ROOT. The identity level below it (dqfan2012, samuel-stidham,
 # sandbox) is per repo and deliberately not encoded here.
-set -x CODE "$HOME/Code"
+set -x CODE "$HOME/code"
 
 # XDG defaults, as FALLBACKS only. These used to be asserted unconditionally,
 # which overrode a session that had deliberately set something else. They only
@@ -145,7 +155,7 @@ set -x GOPATH "$HOME/go"
 # REMOVED: `set -x GOPROJECTS "$CODE/go-projects"`
 #
 # It inherited the broken $CODE above and pointed at nothing. `go-projects` does
-# not exist anywhere under ~/Code or ~/go, and a375a03 records why: the old tree
+# not exist anywhere under ~/code or ~/go, and a375a03 records why: the old tree
 # organized by LANGUAGE, 20 of 25 language folders were empty, and the taxonomy
 # was replaced by identity. A per-language Go folder has no slot in the new
 # layout, so there is no honest value to give this variable.

@@ -75,9 +75,11 @@ is resolved now by a run-time probe. Base Debian, which alone lacked a
 | podman-compose | `podman-compose` | `podman-compose` | `python31N-podman-compose`, newest probed | gap (suse), probed |
 | openssh-server | `openssh-server` | `openssh-server` | `openssh-server` | parity |
 | kernel headers or devel | `linux-headers-$(uname -r)` plus a probed tracker | `kernel-devel` | `kernel-${flavor}-devel`, probed | renamed |
+| OEM kernel, X870 desktop only | `linux-oem-7.3` | not applicable | not applicable | host only, see below |
 | virtualbox base | `virtualbox` | `VirtualBox`, RPM Fusion | `virtualbox` | renamed |
 | virtualbox kernel module | `virtualbox-dkms` | `akmod-VirtualBox`, RPM Fusion | `virtualbox-kmp-${flavor}`, probed | renamed |
 | virtualbox GUI | in `virtualbox` | in `VirtualBox` | `virtualbox-qt`, split out | renamed |
+| virtualbox, X870 desktop only | `virtualbox-7.2`, Oracle apt repo | not applicable | not applicable | host only, see below |
 | steam | `steam-installer`, multiverse | `steam`, RPM Fusion nonfree | `steam`, non-oss repo | renamed |
 | fuse2 compat | `libfuse2t64` or `libfuse2`, probed | `fuse-libs` | `libfuse2` | renamed |
 | xdg-desktop-portal-gtk | `xdg-desktop-portal-gtk` | `xdg-desktop-portal-gtk` | `xdg-desktop-portal-gtk` | parity |
@@ -90,7 +92,7 @@ is resolved now by a run-time probe. Base Debian, which alone lacked a
 | calibre X11 dep | `libxcb-cursor0` | `xcb-util-cursor` | `libxcb-cursor0` | renamed |
 | native firewall | `ufw` | `firewalld` | `firewalld` | renamed, probed |
 | nvidia driver | `ubuntu-drivers-common`, autoinstall | `akmod-nvidia` plus `xorg-x11-drv-nvidia-cuda`, RPM Fusion nonfree | NVIDIA community repo, `install-new-recommends` | renamed |
-| virtualbox ext-pack | `virtualbox-ext-pack` | unpackaged | unpackaged | gap (fedora, suse) |
+| virtualbox ext-pack | `virtualbox-ext-pack`, or the download when Oracle's build is installed | unpackaged | unpackaged | gap (fedora, suse) |
 | google-chrome-stable | `google-chrome-stable` | `google-chrome-stable` | `google-chrome-stable` | parity, vendor repo |
 | VS Code | `code` | `code` | `code` | parity, vendor repo |
 | Firefox | `firefox`, Mozilla apt repo | `firefox` | `MozillaFirefox` | renamed, vendor repo on debian |
@@ -237,9 +239,32 @@ VirtualBox lists no USB devices at all. It is proprietary under the Oracle PUEL,
 so neither Fedora nor openSUSE packages it, VERIFIED in containers where
 `virtualbox-ext-pack` resolves on neither. Debian has `virtualbox-ext-pack`, which
 fetches and license-accepts the pack through debconf. On fedora and suse the
-bootstrap fetches the version-matched
-`Oracle_VM_VirtualBox_Extension_Pack-*.vbox-extpack` from
-`download.virtualbox.org` instead. The download reachability itself is unverified.
+bootstrap fetches the version-matched pack from `download.virtualbox.org`
+instead. The file is `Oracle_VirtualBox_Extension_Pack-*.vbox-extpack` from 7.2
+on. Oracle dropped `VM` from the name, read off the 7.2.24 download index through
+`browse` on 2026-12-21. The bootstrap tries that name first and falls back to
+`Oracle_VM_VirtualBox_Extension_Pack-*` for older branches. The download itself
+has not been run.
+
+### The X870 desktop: OEM kernel and Oracle VirtualBox
+
+Two rows above apply to one machine, the ASRock X870 Pro RS WiFi desktop.
+`bootstrap.sh` gates them on the DMI board name, in `_is_x870_desktop`. No other
+machine takes either path, so neither row is a parity claim.
+
+`linux-oem-7.3` is there for Bluetooth. The MT7925 radio fails on Ubuntu's generic
+7.0 kernel with `Failed to send wmt patch dwnld (-110)` and works on 7.3. The name
+was read off this machine's apt index, where `apt-cache policy` shows
+7.3.0-1007.7 from `resolute-updates/main`.
+
+`virtualbox-7.2` comes from Oracle because Ubuntu's `virtualbox-dkms` 7.2.6 does
+not compile on 7.3. Oracle's changelog lists the 7.3 fix under 7.2.18. Its
+`resolute` suite carries `virtualbox-7.2` at 7.2.24-175303. Both were read through
+`browse` on 2026-12-21. Nothing was installed, so the build on 7.3.0-1007-oem is
+unverified.
+
+Fedora and suse get no equivalent. This is one machine's hardware, and that
+machine runs Ubuntu.
 
 ### nvidia on the apt family
 

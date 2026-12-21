@@ -7,7 +7,7 @@
 # config moved into nix as one github.com block with no IdentityFile, the golden
 # was recaptured on that tree, and "no key is named for github.com" became the
 # expected output. ssh then chose by agent order, and a push from
-# ~/Code/samuel-stidham authenticated as the other account:
+# ~/code/samuel-stidham authenticated as the other account:
 #
 #   ERROR: Permission to samuel-stidham/nix-config.git denied to dqfan2012
 #
@@ -33,9 +33,9 @@ ATTR='.#homeConfigurations."samuelstidham@x86_64-linux".activationPackage'
 # shellcheck source=lib-build.sh
 . "$HERE/lib-build.sh"
 
-CODE="$HOME/Code"
+CODE="$HOME/code"
 
-# tree | expected email | expected ssh key. ~/Code is laid out by GitHub
+# tree | expected email | expected ssh key. ~/code is laid out by GitHub
 # account, so a new account is one row here plus one includeIf rule in
 # home/secrets.nix. Add the row without the rule and this test says so.
 ACCOUNTS=(
@@ -43,10 +43,15 @@ ACCOUNTS=(
   "dqfan2012|dqfan2012@gmail.com|$HOME/.ssh/id_ed25519_github_personal"
 )
 
-# Trees under ~/Code that hold no account repos and are meant to carry no rule.
+# Trees under ~/code that hold no account repos and are meant to carry no rule.
 # A tree that is in neither list takes the global identity in silence, which is
 # the failure this file exists for. A name here is a decision someone made.
-NO_ACCOUNT=( sandbox )
+#
+# proton-rtsp is a read-only https clone of SpookySkeletons/proton-rtsp, kept to
+# build a Proton with the rtsp patchset. Nothing is pushed from it, so it needs
+# no account. Sam listed it on 2026-12-21, after this test failed on it with
+# "unclaimed tree proton-rtsp".
+NO_ACCOUNT=( sandbox proton-rtsp )
 
 fail=0
 ok()  { printf 'ok    %-30s %s\n' "$1" "${2:-}"; }

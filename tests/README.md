@@ -48,7 +48,7 @@ A golden records what the config does today. It cannot record what the config is
 supposed to do, and the difference is not academic. `hm-output.sh` already
 captured `~/.ssh/config` and both git identity files when the ssh key selection
 was dropped out of them. The golden was recaptured on that tree, the missing
-`IdentityFile` became the expected output, and pushes from `~/Code/samuel-stidham`
+`IdentityFile` became the expected output, and pushes from `~/code/samuel-stidham`
 authenticated as the other account for a day.
 
 So anything that is a rule rather than an observation belongs in an assertion
@@ -57,7 +57,7 @@ package, creates a throwaway repo inside each account tree, and asks real git
 what it resolved there. It asserts the email, the ssh key, `IdentitiesOnly=yes`,
 that the key file exists, that no two accounts share a key, and that the shared
 `github.com` ssh block names no `IdentityFile`. It also fails on a tree under
-`~/Code` that has neither an identity rule nor a line saying it needs none,
+`~/code` that has neither an identity rule nor a line saying it needs none,
 because a tree nobody claimed takes the global identity in silence.
 
 It resolves through git rather than reading the generated files and matching

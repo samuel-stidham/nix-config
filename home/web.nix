@@ -188,7 +188,7 @@ let
       }
 
       # ---- grocerylist, production ------------------------------------------
-      # The installed grocerylist daemon (~/Code/samuel-stidham/grocery-list-frontend,
+      # The installed grocerylist daemon (~/code/samuel-stidham/grocery-list-frontend,
       # `make install`). Same shape as forgejo and atlantis. The core nutrient API
       # on 8471 is not proxied: only this daemon talks to it.
       server {

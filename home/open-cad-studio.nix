@@ -115,7 +115,7 @@ let
 
   # Bound once per anvil/nix-conventions. The updater takes a path argument, so
   # this is only the default for the common case of running it bare.
-  defaultModule = "${config.home.homeDirectory}/Code/samuel-stidham/nix-config/home/open-cad-studio.nix";
+  defaultModule = "${config.home.homeDirectory}/code/samuel-stidham/nix-config/home/open-cad-studio.nix";
 
   updater = pkgs.writeShellApplication {
     name = "open-cad-studio-update";
