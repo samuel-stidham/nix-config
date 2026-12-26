@@ -49,45 +49,53 @@ let
   phpBuilds = import ../parts/php.nix pkgs;
   phpWithExt = phpBuilds.default;
 
-  # Go 1.27.4, one patch release AHEAD of nixpkgs. Pinned 2026-11-17.
+  # Go 1.27.5, one patch release AHEAD of the nixpkgs lock. Pinned 2026-12-25.
   #
-  # WHY. go.dev listed 1.27.4 as the newest stable that day. nixpkgs carried
-  # 1.27.3 as go_1_27 on the lock, nixos-unstable, nixpkgs-unstable and master
-  # alike. Its default `go` was older still, 1.26.10, and that default is what
-  # stood in home.packages before this binding.
+  # WHY. go.dev listed 1.27.5 as the newest stable that day. The lock carried
+  # 1.27.4 as go_1_27 and as its default `go`. nixpkgs-unstable and master
+  # already carried 1.27.5.
   #
-  # THE OBVIOUS FIX THAT DOES NOT WORK is bumping the nixpkgs lock. Every
-  # branch stops at 1.27.3, so the bump moves the whole profile and still
-  # lands one release short.
+  # HISTORY. This binding was born on 2026-11-17 at 1.27.4, when every nixpkgs
+  # branch stopped at 1.27.3. The lock later reached 1.27.4 by itself. That met
+  # the drop condition written here, and the binding became a source build of
+  # a compiler the cache already had. Upstream had moved again by the time
+  # anyone looked, so the binding moved with it rather than being dropped.
   #
-  # THE SECOND OBVIOUS FIX is an overlay replacing pkgs.go. Every Go package
+  # THE OBVIOUS FIX THAT DOES NOT WORK is bumping the nixpkgs lock. The lock
+  # is nixos-unstable HEAD, 23bf3288 from 2026-12-16, so a bump moves nothing.
+  #
+  # THE SECOND OBVIOUS FIX is pointing the nixpkgs input at nixpkgs-unstable,
+  # which has 1.27.5. That moves every package in the profile onto the less
+  # tested channel, to gain one Go patch release.
+  #
+  # THE THIRD OBVIOUS FIX is an overlay replacing pkgs.go. Every Go package
   # in the profile would then rebuild from source, lego and yq-go included.
   # So this binding is local to the module, the same trade the Rust toolchain
   # below makes. Nothing outside the Go block sees it.
   #
   # THE TRADE. This compiler builds from source here, since no binary cache
-  # has it. nixpkgs' own 1.27 recipe and patches are reused unchanged, and
-  # only the version and the source tarball differ. The sha256 is the one
-  # go.dev publishes for go1.27.4.src.tar.gz.
+  # has this derivation. nixpkgs' own 1.27 recipe and patches are reused
+  # unchanged, and only the version and the source tarball differ. The sha256
+  # is the one go.dev publishes for go1.27.5.src.tar.gz.
   #
-  # DROP THIS once nixpkgs' go_1_27 reaches 1.27.4 or later. Put go_1_27 back
-  # in its place and the tools below can return to their cached builds.
+  # DROP THIS once the LOCKED go_1_27 reaches 1.27.5 or later. Put go_1_27
+  # back in its place and the tools below can return to their cached builds.
+  # Check upstream first. This condition was met once already and missed.
   goPinned = pkgs.go_1_27.overrideAttrs (_: rec {
-    version = "1.27.4";
+    version = "1.27.5";
     src = pkgs.fetchurl {
       url = "https://go.dev/dl/go${version}.src.tar.gz";
-      sha256 = "73cfb8571aec0c01177687db87163d46aa20e9779672772891aa17654d9a6099";
+      sha256 = "72b8bac669666b1a72706f0703babf8936f316183afd4cdc479adb2a59b34779";
     };
   });
 
   # The builder for the four tools that parse or type-check Go source: gopls,
   # go-tools, gci and impl. Each links the go/types and go/parser of the
-  # compiler that BUILT it. nixpkgs built go-tools, gci and impl with 1.26.10
-  # and gopls with 1.27.3. A tool built by an older Go than the one on PATH
-  # rejects newer modules, and nixpkgs' own gopls recipe records that
+  # compiler that BUILT it. On 2026-12-25 the lock built all four with 1.27.4,
+  # one release behind goPinned. A tool built by an older Go than the one on
+  # PATH rejects newer modules, and nixpkgs' own gopls recipe records that
   # breakage. Building all four with goPinned keeps tool and compiler on one
-  # release. The tool versions themselves do not move. All four were already
-  # the newest upstream tags on 2026-11-17, read off proxy.golang.org.
+  # release. The tool versions themselves do not move.
   buildGoPinned = pkgs.buildGo127Module.override { go = goPinned; };
 in
 {
@@ -142,23 +150,24 @@ in
     include-what-you-use    # header hygiene (iwyu), confirmed 0.26
     flawfinder              # pattern-based C/C++ security scanner, confirmed 2.0.20
 
-    # Go (go-projects, wails-projects). Confirmed 1.27.4 on 2026-11-17. The
+    # Go (go-projects, wails-projects). Confirmed 1.27.5 on 2026-12-25. The
     # compiler is goPinned from the let block above, which explains why it is
     # not nixpkgs' `go`. Dev tools outside nixpkgs live in ~/go/bin.
     #
     # gopls, go-tools, gci and impl are REBUILT with goPinned through
     # buildGoPinned. The other six stay on nixpkgs' cached builds, and the Go
-    # that built each is stated beside it. The ones built with 1.26.10 are the
-    # ones to rebuild the same way if a 1.27 module ever trips them.
+    # that built each is stated beside it, read off the lock on 2026-12-25.
+    # All six sit one patch release behind goPinned. Rebuild one the same way
+    # if a module ever trips it.
     goPinned
     (gopls.override { buildGoLatestModule = buildGoPinned; })  # confirmed 0.24.0
-    delve             # dlv debugger, confirmed 1.27.2, built with go 1.26.10
-    golangci-lint     # confirmed 2.15.0, built with go 1.27.3
-    gofumpt           # confirmed 0.12.0, built with go 1.26.10
+    delve             # dlv debugger, confirmed 1.27.2, built with go 1.27.4
+    golangci-lint     # confirmed 2.16.0, built with go 1.27.4
+    gofumpt           # confirmed 0.12.0, built with go 1.27.4
     (go-tools.override { buildGoModule = buildGoPinned; })     # staticcheck, confirmed 2026.2.2
-    gosec             # confirmed 2.30.0, built with go 1.26.10
-    govulncheck       # confirmed 1.9.0, built with go 1.27.3
-    gotests           # confirmed 1.9.0, built with go 1.26.10
+    gosec             # confirmed 2.30.0, built with go 1.27.4
+    govulncheck       # confirmed 1.11.0, built with go 1.27.4
+    gotests           # confirmed 1.10.0, built with go 1.27.4
     # gci and impl were `go install` binaries in ~/go/bin. Both are in nixpkgs, so
     # they come from the store now and stay reproducible. goplay, glyphs, meteor
     # and nishanths/license are NOT in nixpkgs, so they stay as go installs and are
