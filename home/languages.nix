@@ -97,6 +97,116 @@ let
   # breakage. Building all four with goPinned keeps tool and compiler on one
   # release. The tool versions themselves do not move.
   buildGoPinned = pkgs.buildGo127Module.override { go = goPinned; };
+
+  # Deno 2.9.10, two patch releases AHEAD of nixpkgs. Pinned 2026-12-25.
+  #
+  # WHY. Deno's GitHub releases named 2.9.10, from 2026-12-22, as the latest
+  # that day. nixpkgs carried 2.9.8 on the lock, nixpkgs-unstable and master
+  # alike.
+  #
+  # THIS IS THE OVERLAY flake.nix TOMBSTONES, BROUGHT BACK NARROWER. From
+  # 2026-08-25 to 2026-09-07 this same derivation lived there as denoOverlay
+  # and replaced pkgs.deno for every package. Here it is a binding local to
+  # this module, the same shape as goPinned above. nixpkgs' own deno is
+  # untouched. So yt-dlp in home/video-tools.nix keeps its cached build and
+  # the 2.9.8 runtime nixpkgs patched into it.
+  #
+  # THE OBVIOUS FIX NOT TAKEN is overriding version and src on nixpkgs' deno.
+  # That compiles deno from source on this machine and needs a new cargoHash
+  # on every bump. It was not attempted, so its real cost is unmeasured. The
+  # tombstone in flake.nix records why it was unaffordable at 2.9.5.
+  #
+  # THE TRADE. This is upstream's official binary, patched to run from the
+  # store, with ONE output. nixpkgs' deno also ships denort and libdenort, and
+  # it carries nixpkgs' patches and its test suite. The deno on PATH loses all
+  # of that. `deno compile` has no store denort to use, so it downloads one.
+  # Observed 2026-12-25: a first compile left
+  # dl/release/v2.9.10/denort-x86_64-unknown-linux-gnu.zip under DENO_DIR, and
+  # the compiled binary printed 2.9.10.
+  #
+  # DROP THIS once the locked nixpkgs deno reaches 2.9.10 or later. Put `deno`
+  # back in the list below. Check upstream first, as with goPinned.
+  denoPinned = pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
+    pname = "deno";
+    version = "2.9.10";
+
+    src =
+      finalAttrs.passthru.sources.${pkgs.stdenvNoCC.hostPlatform.system}
+        or (throw "denoPinned: unsupported system ${pkgs.stdenvNoCC.hostPlatform.system}");
+
+    # autoPatchelfHook is Linux only, and the darwin binary needs no
+    # interpreter rewrite, so the hook is guarded rather than the whole
+    # binding. cc.cc.lib supplies libgcc_s, the one shared object the linux
+    # binary wants that is not libc.
+    nativeBuildInputs = [
+      pkgs.unzip
+      pkgs.installShellFiles
+    ]
+    ++ lib.optionals pkgs.stdenvNoCC.hostPlatform.isLinux [
+      pkgs.autoPatchelfHook
+    ];
+    buildInputs = lib.optionals pkgs.stdenvNoCC.hostPlatform.isLinux [
+      pkgs.stdenv.cc.cc.lib
+    ];
+
+    dontConfigure = true;
+    dontBuild = true;
+
+    # The zip holds a bare `deno` at its root, so the default unpacker's
+    # srcRoot guessing has nothing to descend into.
+    unpackPhase = ''
+      runHook preUnpack
+      unzip "$src"
+      runHook postUnpack
+    '';
+
+    installPhase = ''
+      runHook preInstall
+      install -Dm755 ./deno "$out/bin/deno"
+      runHook postInstall
+    '';
+
+    # COMPLETIONS IN postPatchelf, NOT installPhase. nixpkgs' deno ships bash,
+    # zsh and fish completions, and the first draft of the 2.9.5 overlay
+    # silently dropped all three. The empty output was visible only as a
+    # zero-byte deno-2.9.5-fish-completions in the closure, which is the quiet
+    # kind of regression.
+    #
+    # Regenerating them means RUNNING the binary, and on linux the binary
+    # cannot run until autoPatchelfHook has rewritten its interpreter. That
+    # hook lands in fixup, after installPhase, so generating there fails.
+    # postPhases puts this after it instead. nixpkgs' own bun package solves
+    # the identical problem the identical way, see
+    # pkgs/by-name/bu/bun/package.nix.
+    #
+    # The canExecute guard matters for a cross build, where the host binary
+    # cannot run on the builder. This flake never crosses, but a silent wrong
+    # answer there is worth one conditional.
+    postPhases = [ "postPatchelf" ];
+    postPatchelf = lib.optionalString
+      (pkgs.stdenvNoCC.buildPlatform.canExecute pkgs.stdenvNoCC.hostPlatform) ''
+        installShellCompletion --cmd deno \
+          --bash <("$out/bin/deno" completions bash) \
+          --zsh <("$out/bin/deno" completions zsh) \
+          --fish <("$out/bin/deno" completions fish)
+      '';
+
+    # Hashes came from `nix store prefetch-file` on each zip, 2026-12-25.
+    passthru.sources = {
+      "x86_64-linux" = pkgs.fetchurl {
+        url = "https://github.com/denoland/deno/releases/download/v2.9.10/deno-x86_64-unknown-linux-gnu.zip";
+        hash = "sha256-jOY8DylA0BxW0BwkZph2OY8jCKzph5HwZI6ILgnLK2M=";
+      };
+      "aarch64-darwin" = pkgs.fetchurl {
+        url = "https://github.com/denoland/deno/releases/download/v2.9.10/deno-aarch64-apple-darwin.zip";
+        hash = "sha256-yiUcw6PlNy1uPkX+iX9hi4W4EJltIzl9XAfCWB59C4U=";
+      };
+    };
+
+    meta = pkgs.deno.meta // {
+      mainProgram = "deno";
+    };
+  });
 in
 {
   home.packages = with pkgs; [
@@ -307,16 +417,10 @@ in
     # comment before touching this.
     bun
 
-    # deno-projects. Replaces the ~/.deno installer. 2.9.5, which is the
-    # newest release upstream. It arrives through denoOverlay in flake.nix,
-    # because nixpkgs still packages 2.9.4 on master.
-    #
-    # That overlay does NOT bump the nixpkgs package the way the bun one does.
-    # It replaces the source build with upstream's official binary, and the
-    # reason is written out in full beside it. Read that before touching this,
-    # because it is the one place this repo takes a binary over a nixpkgs
-    # build, and it costs the denort output.
-    deno
+    # deno-projects. Replaces the ~/.deno installer. 2.9.10, the newest release
+    # upstream on 2026-12-25. It is denoPinned from the let block above, which
+    # explains why it is not nixpkgs' `deno` and what that costs.
+    denoPinned
 
     typescript
 

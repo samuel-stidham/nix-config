@@ -30,7 +30,7 @@ crystal-1.21.1-bin
 curlie-1.8.2
 dbeaver-bin-26.3.0
 delve-1.27.2
-deno-2.9.8
+deno-2.9.10
 dev-session
 direnv-2.38.2
 dotnet-wrapped-combined

@@ -167,6 +167,13 @@
           # bun is in a DIFFERENT position and bunOverlay above stays. nixpkgs
           # caught up on version, 1.4.2 at the 2026-11-02 lock, but it still
           # ships the baseline zip. See the overlay's own comment.
+          #
+          # A NARROWER COPY RETURNED 2026-12-25, and NOT here. Upstream reached
+          # 2.9.10 while every nixpkgs branch stopped at 2.9.8. The same
+          # derivation now lives in home/languages.nix as denoPinned, a binding
+          # local to that module. It is deliberately not an overlay again, so
+          # pkgs.deno stays nixpkgs' build for every other package. Its own
+          # comment carries the trade and the drop condition.
 
           # PRISMLAUNCHER OVERLAY REMOVED 2026-11-02, because nixpkgs caught up.
           #
