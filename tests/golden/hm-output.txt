@@ -133,7 +133,7 @@ nerd-fonts-symbols-only-3.5.0
 nerd-fonts-terminess-ttf-3.5.0+4.49.2
 ninja-1.13.2
 nixGLNvidia
-nodejs-24.22.3
+nodejs-26.15.0
 obsidian-1.15.1
 obs-studio-nixgl-33.0.3
 octave-11.3.0

@@ -272,15 +272,25 @@ in
     # JavaScript and TypeScript runtimes.
 
     # node-projects, electron-projects, tauri, wails. Replaces nvm. Confirmed
-    # 24.19.0, which is the newest 24.x published on nodejs.org/dist.
+    # 26.15.0 on the lock of 2026-12-16. On 2026-12-25 nodejs.org/dist listed
+    # 26.15.1, from 2026-12-17, as the newest 26.x. The channel has not reached
+    # it yet.
     #
-    # 24 AND NOT 26, THOUGH nodejs_26 IS ON THE CHANNEL AT 26.7.0. This line
-    # tracks the Active LTS, not the newest major. The nodejs/Release
-    # schedule.json puts 24 in Active LTS from 2025-10-28 until 2026-10-20.
-    # 26 does not enter LTS until 2026-10-28. Until that date 26 is Current,
-    # which is a weaker promise than this machine wants. Move to nodejs_26
-    # after 2026-10-28 and not before.
-    nodejs_24
+    # 26 SINCE 2026-12-25. THIS LINE TRACKS THE ACTIVE LTS, not the newest
+    # major. It held nodejs_24 until then, under the rule "move to nodejs_26
+    # after 2026-10-28 and not before". The nodejs/Release schedule.json, read
+    # again on 2026-12-25, puts 26 in Active LTS from 2026-10-28 until
+    # 2027-10-20. 24 entered maintenance on 2026-10-20.
+    #
+    # THE NEXT MOVE follows the same rule. Take the next even major once
+    # schedule.json puts it in Active LTS, and not while it is Current.
+    #
+    # WHAT A MAJOR BUMP CAN BREAK. A global npm package whose native addon was
+    # compiled for one Node ABI fails to load on the next. On 2026-12-25 the
+    # only global package was browse, under ~/.local. Its one addon,
+    # bufferutil, ships N-API prebuilds, which hold across majors. Verified
+    # that day: browse opened a page and read its text under node 26.15.0.
+    nodejs_26
 
     # bun-projects. Replaces the ~/.bun installer. 1.4.0, and 1.4.0 is the
     # newest release upstream. It arrives through the overlay in flake.nix,
