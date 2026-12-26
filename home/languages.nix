@@ -189,6 +189,11 @@ in
     # does not float. `nix flake update rust-overlay` moves it, and the golden
     # in tests/golden/hm-output.txt records the version that resulted.
     # Confirmed 1.100.0 on 2026-11-14.
+    #
+    # MOVED TO 1.101.0 ON 2026-12-25 by exactly that lock update. The locked
+    # rust-overlay went from 5b87ee05 to d4c16057, and its manifest dates
+    # 1.101.0 at 2026-12-24. The profile skipped 1.100.1, which shipped in
+    # between and which nixpkgs master carried as its rustc that day.
     (rust-bin.stable.latest.default.override {
       extensions = [ "rust-src" "rust-analyzer" ];
     })
