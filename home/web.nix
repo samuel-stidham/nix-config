@@ -57,6 +57,31 @@ let
     bin = "${siteRoot}/grocerylist/bin/grocerylist";
     db = "${config.home.homeDirectory}/.local/share/grocerylist/test.sqlite";
   };
+  # Dwindle, served at dwindle.${homeDomain}. The nginx block, the launcher, and
+  # the unit below all read this binding, so the port appears exactly once.
+  # 8471 to 8474 belong to grocerylist. Two bindings for one port would let the
+  # proxy and the listener drift apart. The only symptom would be a 502.
+  #
+  # The deploy directory holds only what scripts/deploy.sh in the Dwindle repo
+  # writes. That is the binary, public/, resources/views/, an empty storage/
+  # tree, and a marker file. The marker proves that the script wrote the
+  # directory. Every deploy replaces the directory whole. So no state and no
+  # secret may live there. The database sits outside it for that reason, the
+  # same trade grocerylistTest makes.
+  #
+  # staged is where that script builds the next deploy before it goes live.
+  # The script derives the same path from the name of its target, a dot in
+  # front and `.next` behind. It refuses to run when the launcher below holds
+  # another path, so the two spellings cannot drift unseen.
+  dwindle = rec {
+    host = "dwindle.${homeDomain}";
+    port = "8481";
+    dir = "${siteRoot}/dwindle";
+    staged = "${siteRoot}/.dwindle.next";
+    bin = "${dir}/bin/dwindle";
+    data = "${config.home.homeDirectory}/.local/share/dwindle";
+    db = "${data}/database.sqlite";
+  };
 
   # Shared serving logic for a dev site, included by every vhost that serves
   # files. The driver picks the document root: public/ (Laravel, Symfony 4+,
@@ -206,6 +231,44 @@ let
         }
       }
 
+      # ---- dwindle ----------------------------------------------------------
+      # The Dwindle release build, run by the dwindle unit below. Same shape as
+      # grocerylist production. The app serves its own assets out of public/,
+      # so nginx proxies everything and reads no file. No body size override.
+      # The largest request is a pasted list of names, far under the 1m default.
+      #
+      # The app answers only for the host in APP_HOST and returns 400 for any
+      # other. The launcher exports APP_HOST from the same binding as
+      # server_name. The shared headers send Host as $host, which is the bare
+      # name with no port. The app accepts that form.
+      #
+      # The shared headers set no X-Forwarded-Host. A client's own copy passes
+      # through untouched. The app answers 400 unless every such value names
+      # the site. The app trusts forwarded headers from loopback only, and
+      # this proxy connects from loopback.
+      #
+      # No add_header for HSTS, on purpose. The app sends
+      # Strict-Transport-Security itself in production. A second one from
+      # nginx would reach the browser as a duplicate. The rehearsal on
+      # 2026-12-24 counted one per response.
+      #
+      # No dwindle.test block, on purpose. Dwindle signs in with passkeys only,
+      # and the owner ruled that name out because every .test certificate here
+      # is self-signed. The page could load there and never sign in. The name
+      # still reaches the .test file vhost below, which finds only public/.
+      server {
+        listen 443 ssl;
+        http2 on;
+        server_name ${dwindle.host};
+        ssl_certificate     ${certDir}/${homeDomain}.crt;
+        ssl_certificate_key ${certDir}/${homeDomain}.key;
+        ssl_protocols TLSv1.2 TLSv1.3;
+        location / {
+          proxy_pass http://127.0.0.1:${dwindle.port};
+          include ${proxyHeaders};
+        }
+      }
+
       # ---- grocerylist.test, the test site -----------------------------------
       # Static build written by `make deploy` into ~/sites/grocerylist/public.
       # /api goes to the grocerylist-test unit below on 8473, never to the
@@ -305,6 +368,231 @@ let
       chmod 600 ${certDir}/${homeDomain}.key
     fi
   '';
+
+  # The Dwindle launcher. The unit runs it bare to serve. The owner runs it with
+  # arguments for console commands, such as `dwindle migrate --force` and
+  # `dwindle admin:create`. Both get the same environment from here, so a
+  # console command always reaches the database that is being served.
+  #
+  # WHY THE CONFIGURATION IS HERE AND NOT IN A .env FILE
+  #
+  # The framework reads .env from its working directory. That directory is the
+  # deploy directory, which every deploy replaces whole. A .env there would hold
+  # the application key in plaintext and vanish on the next deploy. Process
+  # variables win over .env, per the framework's configuration guide. So the
+  # launcher exports everything, and the deploy directory stays free of state.
+  # APP_KEY is the only secret below. Every other value is safe in this repo.
+  #
+  # DWINDLE_STAGED RUNS THE NEXT BUILD, FOR CONSOLE COMMANDS ONLY
+  #
+  # scripts/deploy.sh in the Dwindle repo stages each build at dwindle.staged
+  # and migrates with it there. Only a migrated build moves into the live
+  # directory. With DWINDLE_STAGED=1 the launcher runs the staged binary, in
+  # the staged directory, with the same environment and the served database.
+  #
+  # Until 2026-12-24 deploy.sh replaced the live directory first and then ran
+  # `dwindle migrate --force`. A scratch rehearsal failed that migration on
+  # purpose. The process that was still serving answered 404 for
+  # /build/assets/AppLayout-DxPKUIGf.js, because its directory was gone. The
+  # new binary sat at the live path, ready for the next start of the unit. It
+  # had never migrated that schema.
+  #
+  # The obvious fix has deploy.sh run the staged binary itself. That fails,
+  # because the binary has no configuration without this launcher. deploy.sh
+  # would need a copy of every export below, and the Dwindle repo must not
+  # name this host. So the launcher learned one switch.
+  #
+  # The trade is a contract across two repos. deploy.sh reads the launcher
+  # path from the unit's ExecStart line. It then looks for the `staged=` line
+  # below, whole, with the path it derived. A launcher from before the switch
+  # has no such line. It would ignore DWINDLE_STAGED, run the live binary, and
+  # report nothing to migrate. So deploy.sh refuses without the line. Keep the
+  # line whole and at the left margin.
+  #
+  # The switch refuses a bare start, which is how the unit serves. It exits 78
+  # there, so the unit can never serve the staged build.
+  #
+  # Rehearsed in scratch on 2026-12-24 with the new order. A real migration
+  # failed beside a served build. /login and that asset still answered 200,
+  # the live binary kept its hash, and a later start ran the same binary.
+  #
+  # ONE SITE, NAMED ONCE
+  #
+  # The app is bound to one host name. APP_HOST is required, and the bare
+  # binary refuses to start without it: "`APP_HOST` is required, but isn't
+  # set". The value is the bare name, with no scheme and no port. The app
+  # derives its origin, its passkey relying party, and every URL from it. For
+  # this host the origin is https://dwindle.${homeDomain}. So APP_HOST comes
+  # from the dwindle binding, the one nginx uses for server_name. A second
+  # spelling could drift, and the only symptom would be a 400 on every request.
+  #
+  # APP_URL, WEBAUTHN_RP_ID and WEBAUTHN_RP_ORIGIN were exported here until
+  # 2026-12-24. The app stopped reading them when it became multi-tenant. The
+  # binary no longer holds either WEBAUTHN name. Exporting them would suggest
+  # three places can move the origin. Only APP_HOST can.
+  #
+  # An APP_URL inherited from the calling shell is NOT cleared, on purpose.
+  # The framework still reads that name, in url_from_env of laravel-rust-core
+  # 0.5.0. src/config/site.rs in the Dwindle repo then replaces the value with
+  # the origin derived from APP_HOST. In the rehearsal a stray APP_URL changed
+  # nothing. `dwindle enrollment:link` still printed a link on this host. An
+  # unset here would guard nothing.
+  #
+  # SIGNUP_OPEN is the opposite case, so it IS set, to false. The app obeys
+  # it, and a true inherited from the calling shell would open signup here.
+  # The owner ruled that this instance leaves signup closed. The unit's
+  # environment is bare and the app's default is false, so the export changes
+  # nothing there. It matters for a launcher run by hand. The rehearsal set
+  # SIGNUP_OPEN=true in the calling shell, and /signup still answered 404.
+  # The same launcher text without this export answered 200.
+  #
+  # ADMIN_EMAIL is absent, on purpose. `dwindle admin:create` reads it, and
+  # the owner's address must NEVER enter a repository. The launcher clears no
+  # variable, so the calling shell supplies it for that one command:
+  # `ADMIN_EMAIL=... dwindle admin:create`. The unit never needs it.
+  #
+  # WHY THE KEY COMES FROM THE VAULT AT EVERY START
+  #
+  # APP_KEY encrypts the session cookie, and .agents/rules.md keeps it out of
+  # every file. global/dwindle-app-key is a reference and is safe to write down.
+  # DWINDLE_APP_KEY wins when it is set, so a shell that already loaded the
+  # vault does not decrypt it a second time. The unit never has that variable,
+  # for the reason scripts/home-certs.sh gives, so the vault is the fallback.
+  #
+  # The vault entry's environment name is DWINDLE_APP_KEY and must NEVER be
+  # APP_KEY. The fish profile exports every vault entry that has a name. An
+  # exported APP_KEY would beat the development checkout's own .env. That
+  # checkout would then run on the production key without saying so.
+  #
+  # reveal, not get, and the same pipeline as home-certs.sh. Its comment there
+  # explains why get silently yields nothing.
+  #
+  # EXIT 78
+  #
+  # A missing deploy, a missing key, and a missing vault tool all exit 78, the
+  # sysexits code for a configuration error. The unit below does not restart on
+  # that code. Retrying cannot store a key, and every retry decrypts the vault.
+  # scripts/deploy.sh reads the same code. On 78 it reports that no migration
+  # started, where any other failure is a failed migration.
+  #
+  # The advice after a missing key depends on who asked. A bare start is the
+  # unit, a deploy is live, and a restart is right. A console command is told
+  # to run again, and to rerun deploy.sh if that script ran it. Until
+  # 2026-12-24 both cases printed the restart. On a first deploy that was
+  # wrong. deploy.sh had stopped before its migration, and the restart started
+  # the app on an empty database. /login answered 500 in the rehearsal, and
+  # the log said "no such table: sessions".
+  #
+  # THE DATABASE URL HAS THREE SLASHES
+  #
+  # The framework strips `sqlite://` and keeps the rest as the path. An absolute
+  # path therefore brings its own leading slash. parse_sqlite_url in
+  # laravel-rust-database 0.5.0 is the source for that. mode=rwc creates the
+  # file but not its directory, hence the mkdir. Only that parameter changes
+  # anything. Without it a first migration in the rehearsal failed with
+  # "unable to open database file".
+  #
+  # journal_mode, synchronous and busy_timeout restate what 0.5.0 does anyway.
+  # SqliteOptions::new in laravel-rust-core sets a busy timeout of 5 seconds.
+  # open_sqlite in laravel-rust-database turns on WAL and synchronous NORMAL
+  # for a writable file database. A launcher copy without the three served in
+  # the rehearsal. sqlite3 read its journal mode as wal, and a migrate against
+  # the served database exited 0. They stay as a pin. A framework upgrade that
+  # changes a default then cannot change this database without a diff here.
+  # WAL is what lets reads continue during a write.
+  #
+  # Until 2026-12-24 this comment said busy_timeout kept a migration from
+  # failing with "database is locked" beside the served instance. Nobody had
+  # seen that failure. The default timeout is the same 5 seconds, so the
+  # parameter prevents nothing.
+  #
+  # umask 077 because the database holds live session rows. Without it SQLite
+  # created the file mode 644 in the scratch rehearsal. Any local account that
+  # can reach the path could read it. With the umask the file is 600 and its
+  # directory 700.
+  #
+  # THE VAULT GUIDANCE USES openssl AND NOT key:generate
+  #
+  # The framework's own generator is `key:generate --show`, and it cannot run
+  # here without a key. The launcher refuses first. The bare binary refuses too:
+  # "`APP_HOST` is required, but isn't set". The key is `base64:` followed
+  # by 32 random bytes in base64, per generate_key in laravel-rust-core 0.5.0.
+  # openssl makes the same shape. The app served with such a key in the
+  # rehearsal.
+  dwindleLauncher = pkgs.writeShellApplication {
+    name = "dwindle";
+    # jq parses safetybox's JSON and coreutils provides mkdir. passage and
+    # safetybox come from PATH, as in home-certs.nix. They are profile tools.
+    runtimeInputs = with pkgs; [ jq coreutils ];
+    text = ''
+      # scripts/deploy.sh in the Dwindle repo greps for the next line, whole.
+      staged="${dwindle.staged}"
+
+      dir="${dwindle.dir}"
+      if [ "''${DWINDLE_STAGED:-}" = 1 ]; then
+        if [ "$#" -eq 0 ]; then
+          echo "dwindle: DWINDLE_STAGED=1 runs console commands only and never serves." >&2
+          exit 78
+        fi
+        dir="$staged"
+      fi
+      bin="$dir/bin/dwindle"
+
+      if [ ! -x "$bin" ]; then
+        echo "dwindle: no build at $bin" >&2
+        if [ "$dir" = "$staged" ]; then
+          echo "DWINDLE_STAGED=1 is for scripts/deploy.sh in the Dwindle repo, which stages a build there." >&2
+        else
+          echo "Run scripts/deploy.sh in the Dwindle repo first." >&2
+        fi
+        exit 78
+      fi
+
+      key="''${DWINDLE_APP_KEY:-}"
+      if [ -z "$key" ]; then
+        for tool in passage safetybox; do
+          if ! command -v "$tool" >/dev/null 2>&1; then
+            echo "dwindle: $tool not on PATH, cannot read global/dwindle-app-key" >&2
+            exit 78
+          fi
+        done
+        key="$(safetybox reveal global/dwindle-app-key --json \
+                 --passphrase-file <(passage show safetybox/passphrase) 2>/dev/null \
+               | jq -r '.value // empty' 2>/dev/null || true)"
+      fi
+      if [ -z "$key" ]; then
+        echo "dwindle: no application key. Store a new one in the vault, once:" >&2
+        echo "  printf 'base64:%s' \"\$(openssl rand -base64 32)\" | safetybox set global/dwindle-app-key --env-name DWINDLE_APP_KEY" >&2
+        if [ "$#" -eq 0 ]; then
+          echo "Then: systemctl --user restart dwindle" >&2
+        else
+          echo "Then run the same command again. If scripts/deploy.sh ran it, run that script again." >&2
+        fi
+        echo "If the entry exists, the vault did not open. Check: passage show safetybox/passphrase >/dev/null" >&2
+        exit 78
+      fi
+
+      umask 077
+      mkdir -p "${dwindle.data}"
+
+      export APP_NAME=Dwindle
+      export APP_ENV=production
+      export APP_DEBUG=false
+      export APP_HOST="${dwindle.host}"
+      export SIGNUP_OPEN=false
+      export SERVER_HOST=127.0.0.1
+      export SERVER_PORT="${dwindle.port}"
+      export DB_CONNECTION=sqlite
+      export DATABASE_URL="sqlite://${dwindle.db}?mode=rwc&journal_mode=wal&synchronous=normal&busy_timeout=5000"
+      export SESSION_DRIVER=database
+      export CACHE_STORE=database
+      export LOG_CHANNEL=stderr
+      export APP_KEY="$key"
+
+      cd "$dir"
+      exec "$bin" "$@"
+    '';
+  };
 in
 {
   systemd.user.services.nginx = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
@@ -347,6 +635,68 @@ in
       ExecStart = "${grocerylistTest.bin} serve --listen 127.0.0.1:8473 --db ${grocerylistTest.db} --core-url http://127.0.0.1:8474";
       Restart = "on-failure";
       RestartSec = "2s";
+    };
+    Install.WantedBy = [ "default.target" ];
+  };
+
+  # The launcher on PATH, the owner's console. `dwindle migrate --force` runs
+  # the migrations of the live build. A deploy needs no such call. Since
+  # 2026-12-24 scripts/deploy.sh in the Dwindle repo migrates by itself, with
+  # the staged build. It takes the launcher from the unit and not from PATH,
+  # where another `dwindle` could come first.
+  # `ADMIN_EMAIL=... dwindle admin:create` makes the admin account and prints a
+  # one-time enrollment link. `dwindle enrollment:link <email>` prints a fresh
+  # link for one account. That is the recovery path when every passkey is lost.
+  # passkeys:clear held that role until 2026-12-24. It removed every passkey so
+  # that first-visitor setup opened again. The multi-tenant app has no setup,
+  # and the owner replaced the command with a link for one account.
+  home.packages = lib.optionals pkgs.stdenv.hostPlatform.isLinux [ dwindleLauncher ];
+
+  # The Dwindle release build behind dwindle.${homeDomain}. Same shape as
+  # grocerylist-test above. ConditionPathExists keeps a machine without a deploy
+  # quiet, and the first scripts/deploy.sh starts the unit with a plain restart.
+  # ExecStart is the launcher's store path, never a checkout path. stderr goes
+  # to the journal: `journalctl --user -u dwindle`.
+  #
+  # The unit sets PATH because the launcher calls passage and safetybox, and a
+  # user unit gets a minimal PATH. home-certs.nix does the same for its script.
+  #
+  # RestartPreventExitStatus=78 stops the loop the launcher would otherwise
+  # cause. With no key in the vault, every start fails the same way, and
+  # Restart=on-failure alone would retry forever. systemd's default limit of
+  # five starts in ten seconds never trips at this pace. The trade is one
+  # manual step after the key is stored. With a deploy live, that step is
+  # `systemctl --user restart dwindle`. On a first deploy it is NOT. No build
+  # is live yet, so the unit has nothing to start. scripts/deploy.sh ran the
+  # launcher for its migration, and the step is to run that script again. The
+  # launcher prints the right step for each case.
+  # RestartSec is 5s where grocerylist-test uses 2s, because each start reads
+  # the vault before the app can fail.
+  #
+  # A crash that is not exit 78 still restarts forever, as it does for
+  # grocerylist-test. One case stays invisible to systemd. A key of the wrong
+  # shape lets the app boot, and then every request answers 500. Seen in the
+  # scratch rehearsal on 2026-12-24. The journal names the key as the cause.
+  #
+  # No TimeoutStopSec. The framework drains requests for
+  # SERVER_SHUTDOWN_TIMEOUT, 20 seconds by default, and systemd waits 90 before
+  # SIGKILL. Checked with `systemctl --user show -p DefaultTimeoutStopUSec`,
+  # which printed 1min 30s. In the rehearsal SIGTERM logged "Waiting up to 20s"
+  # and the process exited 0.
+  systemd.user.services.dwindle = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
+    Unit = {
+      Description = "Dwindle release build for ${dwindle.host}";
+      ConditionPathExists = dwindle.bin;
+    };
+    Service = {
+      Type = "simple";
+      ExecStart = "${dwindleLauncher}/bin/dwindle";
+      Environment = [
+        "PATH=${config.home.profileDirectory}/bin:/usr/bin:/bin"
+      ];
+      Restart = "on-failure";
+      RestartSec = "5s";
+      RestartPreventExitStatus = 78;
     };
     Install.WantedBy = [ "default.target" ];
   };

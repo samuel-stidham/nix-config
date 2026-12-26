@@ -35,6 +35,7 @@ dev-session
 direnv-2.38.2
 dotnet-wrapped-combined
 duckdb-1.5.5
+dwindle
 eclipse.desktop
 elixir-1.18.6
 emacs-all-the-icons-fonts-5.0.0
@@ -267,6 +268,21 @@ RandomizedDelaySec=30m
 
 [Unit]
 Description=Monthly btrfs scrub of WorkDrive
+## dwindle.service
+[Install]
+WantedBy=default.target
+
+[Service]
+Environment=PATH=/home/samuelstidham/.nix-profile/bin:/usr/bin:/bin
+ExecStart=/nix/store/HASH-dwindle/bin/dwindle
+Restart=on-failure
+RestartPreventExitStatus=78
+RestartSec=5s
+Type=simple
+
+[Unit]
+ConditionPathExists=/home/samuelstidham/sites/dwindle/bin/dwindle
+Description=Dwindle release build for dwindle.home.samuelstidham.me
 ## flameshot.service
 [Install]
 WantedBy=graphical-session.target
