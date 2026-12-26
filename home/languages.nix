@@ -296,13 +296,24 @@ in
     # project through bundler.
     ruby
 
-    # C# and .NET (csharp-projects). Run 8, 9, and 10 side by side, matching the
-    # three SDKs the apt backports PPA installed. Confirmed 8.0.424, 9.0.317,
-    # and 10.0.400. combinePackages puts all three under one dotnet root.
+    # C# and .NET (csharp-projects). Run 8, 9, 10, and 11 side by side.
+    # combinePackages puts all four under one dotnet root. Confirmed 8.0.428,
+    # 9.0.321, 10.0.404, and 11.0.100 on 2026-12-23.
+    #
+    # 11 joined on 2026-12-23. It first arrived through apt, as dotnet-sdk-10.0
+    # and dotnet-sdk-11.0 from ppa:dotnet/backports. That built a SECOND dotnet
+    # root at /usr/lib/dotnet, and /etc/dotnet/install_location named it. An
+    # apphost reads that file, so built binaries would find the apt runtimes
+    # and miss this root. The apt 10 was also 10.0.116, older than 10.0.404
+    # here. The apt packages and the PPA are purged in favour of this list.
+    #
+    # A nixpkgs bump does NOT move these versions. nixpkgs-unstable at
+    # 27.05pre1144026 carried the same four on that date.
     (with dotnetCorePackages; combinePackages [
       sdk_8_0
       sdk_9_0
       sdk_10_0
+      sdk_11_0
     ])
 
     # Lua and LÖVE (lua-projects, love-projects). Confirmed lua5_5 is 5.5.0,
