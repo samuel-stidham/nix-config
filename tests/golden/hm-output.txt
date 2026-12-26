@@ -133,6 +133,7 @@ ninja-1.13.2
 nixGLNvidia
 nodejs-24.22.3
 obsidian-1.15.1
+obs-studio-nixgl-33.0.3
 octave-11.3.0
 odin-dev-2026-12
 open-cad-studio
