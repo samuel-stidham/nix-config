@@ -11,16 +11,25 @@
 let
   # Step 6: latest gcc and clang/llvm from Nix, pinned by version. These lead on
   # PATH for dev work. Ubuntu's gcc 13 and its apt llvm stay for the system.
-  # Confirmed newest on the channel: gcc16 is 16.2.0, llvmPackages_22.clang is
-  # 22.1.8. Drop to gcc15 (15.3.0) or llvmPackages_21 (clang 21.1.8) here if a
-  # newer compiler ever breaks a build.
+  # Confirmed on the lock of 2026-12-16: gcc16 is 16.2.0 and
+  # llvmPackages_23.clang is 23.1.6. Drop to gcc15 (15.3.0) or llvmPackages_22
+  # (clang 22.1.8) here if a newer compiler ever breaks a build.
   #
-  # llvmPackages_23 EXISTS ON THE CHANNEL AND IS DELIBERATELY NOT TAKEN. Its
-  # clang reports 23.1.0-rc1, a release candidate rather than a release. Nothing
-  # here needs a clang 23 feature, so taking it would only buy a compiler that
-  # can still change under a working build. Move once the rc suffix is gone.
+  # gcc16 IS STILL THE NEWEST GCC. On 2026-12-25 ftp.gnu.org/gnu/gcc listed
+  # 16.2.0, dated 2026-08-07, as its newest release. nixpkgs has no gcc17.
+  #
+  # llvmPackages_23 TAKEN ON 2026-12-25. This binding held llvmPackages_22 until
+  # then, on purpose. On 2026-08-25 clang 23 reported 23.1.0-rc1, a release
+  # candidate, and the rule written here was "move once the rc suffix is gone".
+  # It is gone. Every nixpkgs branch had also stopped at 22.1.8 for the 22
+  # series, while 23 still took patch releases.
+  #
+  # 23.1.6 IS TWO PATCHES BEHIND UPSTREAM. LLVM's newest release that day was
+  # 23.1.8, from 2026-12-15, and nixpkgs master carried 23.1.7. The lock is
+  # already nixos-unstable HEAD, so no lock bump reaches further. Closing the
+  # gap here means compiling LLVM from source. The channel closes it for free.
   gccPinned = pkgs.gcc16;
-  llvmPinned = pkgs.llvmPackages_22;
+  llvmPinned = pkgs.llvmPackages_23;
 
   # gcc and clang both ship generic `cc`, `c++`, and `cpp` names, which collide
   # in the profile. buildEnv priority did not resolve it here, so give clang its
@@ -114,7 +123,12 @@ in
     # massif); the rest are static and complement clang-tidy (which ships in
     # clang-tools above and is the module-aware one, driven by clangd). These
     # are standalone tools independent of the compiler version, so clang-analyzer
-    # riding clang 21 while the toolchain is clang 22 is fine.
+    # riding clang 21 while the toolchain is clang 23 is fine.
+    #
+    # RECHECKED AT CLANG 23 ON 2026-12-25. clang-tools 23.1.6 ships scan-view
+    # and scan-build-py, and still no scan-build. So the arrangement below
+    # holds unchanged. scan-build from clang-analyzer 21.1.8 analysed a C file
+    # beside the clang 23 toolchain and reported "No bugs found".
     #
     # LOW PRIORITY SINCE 2026-09-29. The nixpkgs bump to 7a0f122f (2026-09-28)
     # made clang-tools 22.1.8 ship its own bin/scan-view. The profile build then

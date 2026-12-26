@@ -19,9 +19,9 @@ cabal-install-3.18.1.0
 ccache-4.14.4
 ccache-4.14.4-man
 check-0.15.2
-clang-22.1.8-nogeneric
+clang-23.1.6-nogeneric
 clang-analyzer-21.1.8
-clang-tools-22.1.8
+clang-tools-23.1.6
 clojure-1.12.8.1686
 cmake-4.5.0
 composer-2.11.4
@@ -110,9 +110,9 @@ libnotify-0.8.9
 libnotify-0.8.9-man
 librsvg-2.63.4
 libtool-2.6.2
-lld-22.1.8
-lldb-22.1.8
-llvm-22.1.8
+lld-23.1.6
+lldb-23.1.6
+llvm-23.1.6
 love-11.5
 lua-5.5.1
 lua5.5-luarocks-3.13.0-1
