@@ -59,11 +59,20 @@ let
       libglvnd
       libxkbcommon
       wayland
-      xorg.libX11
-      xorg.libXcursor
-      xorg.libXi
-      xorg.libXrandr
-      xorg.libxcb
+
+      # TOP-LEVEL NAMES, NOT xorg.*. nixpkgs deprecated the xorg package set
+      # and renamed its members to lowercase top-level attributes. Until
+      # 2026-12-25 these five read xorg.libX11 and so on. Every eval then
+      # printed eight lines of this shape before anything useful:
+      #   The xorg package set has been deprecated, 'xorg.libX11' has been
+      #   renamed to 'libx11'
+      # The rename is semantics free. The activation package evaluated to the
+      # same .drv either way.
+      libx11
+      libxcursor
+      libxi
+      libxrandr
+      libxcb
       fontconfig
       freetype
       dbus
