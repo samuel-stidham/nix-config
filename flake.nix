@@ -74,6 +74,14 @@
           # latest release and nixpkgs carries 1.4.2, so the version below moves
           # to 1.4.4. Check both again before the next bump.
           #
+          # RECHECKED 2026-12-25. Upstream's latest release is 1.5.0, from
+          # 2026-12-18. The lock of 2026-12-16 carries 1.4.5 and still points
+          # x86_64-linux at bun-linux-x64-baseline.zip. The overlay had sat at
+          # 1.4.4 since 2026-11-02. So it had quietly become a DOWNGRADE, one
+          # patch release below the nixpkgs it overrides. Nothing warns about
+          # that, because an overlay wins whatever its version says. The
+          # version below moves to 1.5.0.
+          #
           # The obvious fix is `bun upgrade`, and it cannot work here. This bun
           # lives in the read-only nix store, so the upgrader cannot replace its
           # own binary. Its fallback installs to ~/.bun, the exact installer
@@ -90,12 +98,13 @@
           # system hits the package's own "Unsupported system" throw, loud on
           # purpose. Hashes came from `nix store prefetch-file` on each zip.
           #
-          # Verified: the rebuilt store binary prints "1.4.4" from `bun
-          # --version` on x86_64-linux. Unverified on aarch64-darwin, no such
-          # machine available.
+          # Verified 2026-12-25: the rebuilt store binary prints "1.5.0" from
+          # `bun --version` on x86_64-linux, and its fish completion file is
+          # 45490 bytes. nixpkgs' 1.4.5 recipe took the 1.5.0 zip unchanged.
+          # Unverified on aarch64-darwin, no such machine available.
           bunOverlay = final: prev: {
             bun = prev.bun.overrideAttrs (old: {
-              version = "1.4.4";
+              version = "1.5.0";
               # THE WARNING THIS FLAG SILENCES IS A FALSE POSITIVE. Since the
               # nixpkgs bump on 2026-08-23 every eval of this flake printed:
               #
@@ -126,12 +135,12 @@
                   # bun intends for this hardware. Keep the difference in mind if
                   # this overlay is ever copied to an older machine.
                   "x86_64-linux" = prev.fetchurl {
-                    url = "https://github.com/oven-sh/bun/releases/download/bun-v1.4.4/bun-linux-x64.zip";
-                    hash = "sha256-v4zL+ysLgBWeD5ptFcVTF63YB3U028YTCj7bUvzLOVw=";
+                    url = "https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/bun-linux-x64.zip";
+                    hash = "sha256-qIJw1DASw90L9B8Zd691OFHDg7F5yImuHbqCLENTO44=";
                   };
                   "aarch64-darwin" = prev.fetchurl {
-                    url = "https://github.com/oven-sh/bun/releases/download/bun-v1.4.4/bun-darwin-aarch64.zip";
-                    hash = "sha256-wkDX8My5DCY6hJ/NsJt+5iYw2SE0jtaq/ahrnVd7xRA=";
+                    url = "https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/bun-darwin-aarch64.zip";
+                    hash = "sha256-8ZTCyXwYzzseVbW+hrzG8x2PthThltomaYbfRAJ+bmc=";
                   };
                 };
               };

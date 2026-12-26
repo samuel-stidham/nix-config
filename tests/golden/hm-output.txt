@@ -14,7 +14,7 @@ bison-3.8.2
 boost-1.91.0
 bruno-4.4.0
 btop-1.4.8
-bun-1.4.4
+bun-1.5.0
 cabal-install-3.18.1.0
 ccache-4.14.4
 ccache-4.14.4-man

@@ -301,10 +301,10 @@ in
     # that day: browse opened a page and read its text under node 26.15.0.
     nodejs_26
 
-    # bun-projects. Replaces the ~/.bun installer. 1.4.0, and 1.4.0 is the
-    # newest release upstream. It arrives through the overlay in flake.nix,
-    # because nixpkgs is still on 1.3.13 on master. Read the overlay comment
-    # before touching this.
+    # bun-projects. Replaces the ~/.bun installer. 1.5.0, the newest release
+    # upstream on 2026-12-25. It arrives through bunOverlay in flake.nix. The
+    # locked nixpkgs carries 1.4.5 and ships the baseline zip. Read the overlay
+    # comment before touching this.
     bun
 
     # deno-projects. Replaces the ~/.deno installer. 2.9.5, which is the
