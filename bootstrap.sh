@@ -1696,6 +1696,23 @@ flatpaks() {
   # This machine held a 66.7 build from an unsigned local remote named
   # bottles-origin, which `flatpak update` never touched. Flathub had 67.12 on
   # 2026-12-21. nixpkgs had 67.11, and upstream supports only the Flatpak.
+  #
+  # LOSSLESSCUT cuts a recording on its keyframes with no re-encode. It is a
+  # pure desktop app, so the house rule in home/apps.nix sends it here. Flathub
+  # and nixpkgs both carried 3.69.0 on 2026-12-24. The nixpkgs build wraps the
+  # upstream AppImage in a bwrap environment. Whether nixGL reaches through
+  # that is unverified. The Flatpak asks for `devices=dri` and takes its GPU
+  # from the NVIDIA runtime above. Checked on 2026-12-24, after the install.
+  # `flatpak run --command=ls no.mifi.losslesscut /usr/lib/x86_64-linux-gnu/GL`
+  # listed `nvidia-595-112-07`, and /dev/nvidia0 was visible inside.
+  #
+  # Its sandbox is narrow. `flatpak remote-info --show-metadata flathub
+  # no.mifi.losslesscut` printed this line:
+  #   filesystems=xdg-download;xdg-public-share;xdg-videos;
+  # Keep recordings under ~/Videos, or grant the recording directory once:
+  #   flatpak override --user --filesystem=/path/to/recordings no.mifi.losslesscut
+  # Unverified how the app treats a file outside those. The app is installed,
+  # and its window was never opened when this was written.
   flatpak_install \
     com.github.tchx84.Flatseal \
     org.gimp.GIMP \
@@ -1703,7 +1720,8 @@ flatpaks() {
     com.heroicgameslauncher.hgl \
     net.lutris.Lutris \
     net.davidotek.pupgui2 \
-    com.usebottles.bottles
+    com.usebottles.bottles \
+    no.mifi.losslesscut
 }
 
 # --------------------------------------------------------------------------

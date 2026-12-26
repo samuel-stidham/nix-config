@@ -59,6 +59,10 @@ id `bootstrap.sh` installs, `com.google.Chrome`, `com.visualstudio.code`,
 --idempotent` and `cleanup -m`, are confirmed against the rpm-ostree binary in a
 Fedora container.
 
+`no.mifi.losslesscut` joined the Flatpak list on 2026-12-24. Its Flathub page
+loaded through `browse`, and `flatpak remote-info flathub no.mifi.losslesscut`
+resolved it at 3.69.0.
+
 What is still not tested is BEHAVIOUR. Nothing was installed, booted, or run, so
 "resolves" is not "produces the same machine", and no fedora or suse machine
 exists here to prove that. The one row that was a real gap, suse `podman-compose`,
@@ -100,6 +104,7 @@ is resolved now by a run-time probe. Base Debian, which alone lacked a
 | Flatseal | `com.github.tchx84.Flatseal` | same | same | parity, Flathub id |
 | GIMP | `org.gimp.GIMP` | same | same | parity, Flathub id |
 | Ente Auth | `io.ente.auth` | same | same | parity, Flathub id |
+| LosslessCut | `no.mifi.losslesscut` | same | same | parity, Flathub id |
 | webkit2gtk 4.1 devel | `libwebkit2gtk-4.1-dev` | `webkit2gtk4.1-devel` | `webkitgtk3-devel` on Tumbleweed, `webkit2gtk3-devel` on Leap, probed | renamed, probed |
 | C toolchain | `build-essential` | `gcc`, `gcc-c++`, `make` | `gcc`, `gcc-c++`, `make` | renamed |
 | pkg-config | `pkg-config` | `pkgconf-pkg-config` | `pkgconf-pkg-config` | renamed |

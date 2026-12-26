@@ -15,6 +15,7 @@
     ./apps.nix
     ./graphics.nix
     ./obs.nix
+    ./video-tools.nix
     ./nvidia-compute.nix
     ./emacs.nix
     ./theme.nix

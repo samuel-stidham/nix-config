@@ -46,6 +46,7 @@ eza-0.23.5-man
 fastfetch-2.72.0
 fastfetch-2.72.0-man
 fd-10.5.2
+ffmpeg-nixgl-9.0.2
 figlet-2.2.5
 fish-4.9.3
 flameshot-15.0.0
@@ -196,11 +197,14 @@ vim-9.2.1252-xxd
 websocat-1.14.2
 wget-1.25.0
 wget-1.25.0-man
+whisper-cpp-vulkan-nixgl-1.9.5
 winetricks-20260125
 wine-wow64-11.0
 xclip-0.13
 xh-0.26.3
 yq-go-4.54.1
+yt-dlp-2026.12.12
+yt-dlp-2026.12.12-man
 zed-editor-1.32.0
 zellij-0.46.1
 zig-0.17.1
